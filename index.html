@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>NEXUS Phase 12 - Master P2P (Fixed Handshake)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="./peerjs.min.js"></script>
+<style>
+:root{--bg:#0b0f12;--panel:#121a20;--line:#1e2b33;--dim:#4a5f6d;--fg:#d8e6ef;--hi:#3ee;--ok:#4be07a;--bad:#ff5a5a;--warn:#ffb14a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:11px/1.35 ui-monospace,monospace;padding:5px;display:flex;flex-direction:column;gap:4px}
+#hud{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px;display:flex;flex-wrap:wrap;gap:4px}
+#hud .cell{padding:2px 5px;border:1px solid var(--line);border-radius:3px;background:#0d1418;white-space:nowrap}
+#hud .v{color:var(--hi);font-weight:700}
+#connect-panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px;text-align:center}
+#connect-panel input{background:#05080a;border:1px solid var(--line);color:#fff;padding:10px;border-radius:4px;font-size:16px;text-align:center;letter-spacing:2px;text-transform:uppercase;font-family:inherit;width:100%;max-width:200px;margin:0 auto;}
+#connect-panel button{flex:1;padding:10px;border:0;border-radius:4px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;}
+#b-host{background:#4be07a;color:#000}
+#b-join{background:#3ec8e0;color:#000}
+#my-code{color:#ffd24a;font-size:20px;font-weight:bold;letter-spacing:4px;}
+#log-box{height:120px;background:#05080a;border:1px solid var(--line);border-radius:6px;padding:6px;overflow:auto;white-space:pre;direction:ltr;text-align:left;font-size:9px;color:#a8f0a8}
+#chat-panel{background:var(--panel);border:1px solid #00ff66;border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px}
+#chat-log{height:150px;background:#05080a;border:1px solid var(--line);border-radius:4px;padding:6px;display:flex;flex-direction:column;gap:4px;direction:ltr;overflow-y:auto}
+.msg{padding:6px;border-radius:4px;font-size:12px;word-break:break-word}
+.msg.sent{background:#1b431c;color:#a8f0a8;text-align:right;border-right:3px solid #4be07a}
+.msg.received{background:#1a365d;color:#90cdf4;text-align:left;border-left:3px solid #3ee}
+.msg.sys{background:#333;color:#ffb14a;text-align:center;font-size:10px}
+#chat-input-row{display:flex;gap:6px}
+#chat-input{flex:1;background:#05080a;border:1px solid var(--line);border-radius:4px;color:#fff;padding:8px;font-family:inherit}
+#chat-send{background:#4be07a;color:#000;border:0;border-radius:4px;padding:8px 16px;font-weight:700;cursor:pointer}
+</style>
+<link rel="manifest" href="./manifest.json">
+</head>
+<body>
+
+<header id="hud">
+  <span class="cell"><span class="k">BUILD:</span><span class="v">v1.0.0-FINAL</span></span>
+  <span class="cell"><span class="k">SIG:</span><span class="v" id="hSig">idle</span></span>
+  <span class="cell"><span class="k">DC:</span><span class="v" id="hDc">–</span></span>
+  <span class="cell"><span class="k">KEY:</span><span class="v" id="hKey">–</span></span>
+  <span class="cell"><span class="k">TX:</span><span class="v" id="hTx">0</span></span>
+  <span class="cell"><span class="k">RX:</span><span class="v" id="hRx">0</span></span>
+</header>
+
+<div id="connect-panel">
+  <div style="font-weight:700;color:#3ee;">اتصال خودکار (Auto P2P)</div>
+  <div style="display:flex;gap:8px;justify-content:center;margin-bottom:5px;">
+    <button id="b-host">ایجاد اتاق (Host)</button>
+    <button id="b-join">اتصال به اتاق (Join)</button>
+  </div>
+  <div id="host-ui" style="display:none;">
+    کد اتاق شما: <span id="my-code">----</span><br>
+    <span style="font-size:9px;color:#aaa;">این کد را به دستگاه دوم بدهید</span>
+  </div>
+  <div id="join-ui" style="display:none; margin-top:5px;">
+    <input type="text" id="room-input" placeholder="کد ۴ رقمی" maxlength="4">
+    <button id="b-connect" style="margin-top:5px; background:#ffd24a;">اتصال</button>
+  </div>
+</div>
+
+<pre id="log-box"></pre>
+
+<div id="chat-panel">
+  <div style="color:#00ff66;font-weight:700;text-align:center;letter-spacing:1px;">◈ SOVEREIGN CHAT · 296B ENVELOPE ◈</div>
+  <div id="av-box" style="display:none; margin:4px 0; background:#000; border:1px solid #333; border-radius:6px; padding:6px; text-align:center;">
+    <video id="remote-vid" autoplay playsinline style="width:100%; max-height:220px; background:#111; border-radius:4px;"></video>
+    <video id="local-vid" autoplay muted playsinline style="width:75px; height:55px; position:relative; margin-top:-60px; float:right; border:1px solid #2eb85c; border-radius:4px; background:#000;"></video>
+    <div style="clear:both; margin-top:6px;">
+      <button onclick="_endCall()" style="background:#e53e3e; color:#fff; border:none; padding:5px 14px; border-radius:4px; font-weight:bold; cursor:pointer; font-family:inherit;">📵 قطع تماس</button>
+    </div>
+  </div>
+  <div style="display:flex; gap:6px;">
+    <button onclick="_startCall(false)" style="flex:1; background:#2b6cb0; color:#fff; border:none; padding:7px; border-radius:4px; cursor:pointer; font-weight:bold; font-family:inherit;">📞 تماس صوتی</button>
+    <button onclick="_startCall(true)" style="flex:1; background:#2f855a; color:#fff; border:none; padding:7px; border-radius:4px; cursor:pointer; font-weight:bold; font-family:inherit;">📹 تماس تصویری</button>
+  </div>
+  <div id="chat-log"></div>
+  <div id="chat-input-row">
+    <input type="text" id="chat-input" placeholder="پیام محرمانه..." maxlength="120" autocomplete="off">
+    <button id="chat-send">➤ ارسال</button>
+    <input type="file" id="nexus_file_input" style="display:none;" onchange="transmitSovereignFile(this.files); this.value='';">
+    <button onclick="document.getElementById('nexus_file_input').click()" style="background:#2eb85c;color:#fff;border:0;border-radius:4px;padding:8px 14px;cursor:pointer;font-weight:700;font-family:inherit;">📎 File</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const PKT_BYTES = 296, PKT_OFF_FLAGS = 4, PKT_OFF_SRC = 5, PKT_OFF_BODY = 8;
+const NF_EXCHANGE = 0x10, NF_CHAT = 0x20, NF_ENCRYPTED = 0x80;
+const NF_FILE = 0x40;            
+const NF_FILE_META = 0x48;       
+
+let _txCount = 0, _rxCount = 0;
+let _dcState = 'idle', _sigState = 'idle';
+let _dataChannel = null;
+let _selfKeyPair = null, _sessionKey = null;
+let _keySent = false;
+const _myNodeId = Math.floor(Math.random() * 0xFFFFFF);
+
+const el = id => document.getElementById(id);
+function log(msg) { el('log-box').textContent += msg + '\n'; el('log-box').scrollTop = el('log-box').scrollHeight; }
+
+function updateHUD() {
+  el('hSig').textContent = _sigState;
+  el('hDc').textContent = _dcState;
+  el('hDc').style.color = _dcState === 'open' ? 'var(--ok)' : 'var(--hi)';
+  el('hKey').textContent = _sessionKey ? 'READY' : 'none';
+  el('hKey').style.color = _sessionKey ? 'var(--ok)' : 'var(--hi)';
+  el('hTx').textContent = _txCount;
+  el('hRx').textContent = _rxCount;
+}
+
+function sendFrameSafe(frame) {
+  if (!_dataChannel) return;
+  let binary = '';
+  const bytes = new Uint8Array(frame);
+  const len = bytes.byteLength;
+  for (let i = 0; i < len; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  _dataChannel.send(btoa(binary));
+}
+
+async function initCrypto() {
+  if (_selfKeyPair) return;
+  if (!window.crypto || !window.crypto.subtle) {
+    log("ERROR: Web Crypto API is disabled!"); return;
+  }
+  try {
+    _selfKeyPair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey', 'deriveBits']);
+    log('[Crypto] ECDH keypair generated');
+  } catch(e) { log('[Crypto] Init error: ' + e.message); }
+}
+
+async function deriveSessionKey(remotePubRaw) {
+  try {
+    const remoteKey = await crypto.subtle.importKey('raw', remotePubRaw, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const sharedBits = await crypto.subtle.deriveBits({ name: 'ECDH', public: remoteKey }, _selfKeyPair.privateKey, 256);
+    const hkdfKey = await crypto.subtle.importKey('raw', sharedBits, 'HKDF', false, ['deriveKey']);
+    _sessionKey = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: new TextEncoder().encode('NEXUS-v1') }, hkdfKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    log('[Crypto] Session key established');
+    updateHUD();
+  } catch(e) { log('[Crypto] Key derivation error: ' + e.message); }
+}
+
+async function sendMyKey() {
+  if (_keySent || _dcState !== 'open' || !_selfKeyPair) return;
+  _keySent = true;
+  const rawPub = await crypto.subtle.exportKey('raw', _selfKeyPair.publicKey);
+  const frame = new Uint8Array(PKT_BYTES);
+  frame[PKT_OFF_FLAGS] = NF_EXCHANGE;
+  frame.set(new Uint8Array(rawPub), PKT_OFF_BODY);
+  sendFrameSafe(frame);
+  log('[XCHG] Public key sent');
+}
+
+async function encryptMessage(text) {
+  const u8 = new TextEncoder().encode(text);
+  const frame = new Uint8Array(PKT_BYTES);
+  frame[PKT_OFF_FLAGS] = NF_CHAT | NF_ENCRYPTED;
+  frame[PKT_OFF_SRC] = _myNodeId & 0xFF;
+  frame.set(u8, PKT_OFF_BODY);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const body = frame.slice(PKT_OFF_BODY, PKT_OFF_BODY + 256);
+  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, tagLength: 128 }, _sessionKey, body));
+  const out = new Uint8Array(PKT_BYTES);
+  out.set(frame); out.set(cipher.slice(0, 256), PKT_OFF_BODY);
+  out.set(iv, 264); out.set(cipher.slice(256, 272), 276);
+  return out;
+}
+
+async function decryptMessage(frame) {
+  try {
+    const iv = frame.slice(264, 276);
+    const combined = new Uint8Array(272);
+    combined.set(frame.slice(PKT_OFF_BODY, PKT_OFF_BODY + 256), 0);
+    combined.set(frame.slice(276, 292), 256);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, tagLength: 128 }, _sessionKey, combined);
+    const u8 = new Uint8Array(plain);
+    let len = 0; while(len < u8.length && u8[len] !== 0) len++;
+    return new TextDecoder().decode(u8.slice(0, len));
+  } catch(e) { return null; }
+}
+
+function logChat(msg, type) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + type;
+  div.textContent = type === 'sent' ? '▶ ' + msg : (type === 'received' ? '◀ ' + msg : msg);
+  el('chat-log').appendChild(div);
+  el('chat-log').scrollTop = el('chat-log').scrollHeight;
+}
+
+function setupPeerConnection(conn) {
+  window._nxRemoteId = conn.peer;
+  _dataChannel = conn;
+  _sigState = 'connected'; updateHUD();
+  log('[Peer] Connection established.');
+
+  conn.on('data', async (data) => {
+    try {
+      let frame;
+      if (typeof data === 'string') {
+        const binary = atob(data);
+        frame = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          frame[i] = binary.charCodeAt(i);
+        }
+      } else if (data instanceof Blob) {
+        frame = new Uint8Array(await data.arrayBuffer());
+      } else if (data instanceof ArrayBuffer) {
+        frame = new Uint8Array(data);
+      } else if (data instanceof Uint8Array) {
+        frame = data;
+      } else { log('[RX] Unknown data format'); return; }
+
+      if (frame.length !== PKT_BYTES) {
+        log('[RX] Invalid frame size: ' + frame.length); return;
+      }
+      
+      const flags = frame[PKT_OFF_FLAGS];
+      if (flags === NF_EXCHANGE) {
+        log('[XCHG] Received public key!');
+        if (!_sessionKey) {
+          await deriveSessionKey(frame.slice(PKT_OFF_BODY, PKT_OFF_BODY + 65));
+        }
+        // The Magic Fix: Reply immediately if we haven't sent our key yet!
+        if (!_keySent) {
+          await sendMyKey(); 
+        }
+      } else if (flags & NF_ENCRYPTED) {
+        if ((flags & NF_FILE) !== 0) {
+          const plain = await _decryptBody(frame);
+          if ((flags & NF_FILE_META) === NF_FILE_META) {
+            _handleIncomingFileMeta(plain);
+          } else {
+            handleIncomingFileChunk(plain);
+          }
+          return;
+        }
+        const text = await decryptMessage(frame);
+        if (text) { _rxCount++; logChat(text, 'received'); updateHUD(); }
+      }
+    } catch(e) { log('[RX] Error: ' + e.message); }
+  });
+
+  const onOpen = async () => {
+    if (_dcState === 'open') return;
+    _dcState = 'open'; updateHUD();
+    log('[DC] OPEN!');
+    logChat('اتصال برقرار شد! در حال تبادل کلید...', 'sys');
+
+    await initCrypto();
+    
+    // Fallback: If no key received after 1s, send ours
+    setTimeout(async () => {
+      await sendMyKey();
+    }, 1000); 
+  };
+
+  if (conn.open) { onOpen(); } else { conn.on('open', onOpen); }
+
+  conn.on('close', () => {
+    _dcState = 'closed'; _sigState = 'idle'; updateHUD();
+    log('[DC] CLOSED');
+  });
+}
+
+async function sendSovereignChatMessage(text) {
+  if (!_sessionKey || !_dataChannel || _dcState !== 'open') {
+    logChat('دسترسی ندارید: ابتدا وصل شوید', 'sys'); return;
+  }
+  const enc = await encryptMessage(text);
+  sendFrameSafe(enc);
+  _txCount++; logChat(text, 'sent'); updateHUD();
+}
+
+// PHASE 12 FILE TRANSFER
+const FILE_CHUNK_PAYLOAD = 250;
+const FILE_MAX_BYTES     = 52428800;
+const _incomingFiles     = new Map();
+let   _nextOutgoingFileId = 1;
+
+function _allocFileId() {
+  const id = _nextOutgoingFileId;
+  _nextOutgoingFileId = (_nextOutgoingFileId % 254) + 1;
+  return id;
+}
+
+async function _encryptFrame(flags, plainBody256) {
+  const frame = new Uint8Array(PKT_BYTES);
+  frame[0] = 0x4E; frame[1] = 0x58;
+  frame[PKT_OFF_FLAGS] = flags;
+  frame[PKT_OFF_SRC]   = (_myNodeId || 0) & 0xFF;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = new Uint8Array(await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, tagLength: 128 }, _sessionKey, plainBody256));
+  frame.set(cipher.slice(0, 256), PKT_OFF_BODY);
+  frame.set(iv, 264);
+  frame.set(cipher.slice(256, 272), 276);
+  return frame;
+}
+
+async function _decryptBody(frame) {
+  const iv = frame.slice(264, 276);
+  const combined = new Uint8Array(272);
+  combined.set(frame.slice(PKT_OFF_BODY, PKT_OFF_BODY + 256), 0);
+  combined.set(frame.slice(276, 292), 256);
+  return new Uint8Array(await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv, tagLength: 128 }, _sessionKey, combined));
+}
+
+async function transmitSovereignFile(fileList) {
+  const file = fileList && fileList[0];
+  if (!file) return;
+  if (!_sessionKey || !_dataChannel || _dcState !== 'open') {
+    logChat('دسترسی ندارید: ابتدا وصل شوید', 'sys'); return;
+  }
+  if (file.size === 0 || file.size > FILE_MAX_BYTES) {
+    logChat('حجم فایل نامعتبر (حداکثر ۵۰MB)', 'sys'); return;
+  }
+  const buf = new Uint8Array(await new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload  = () => resolve(fr.result);
+    fr.onerror = () => reject(fr.error);
+    fr.readAsArrayBuffer(file);
+  }));
+  const fileId      = _allocFileId();
+  const totalChunks = Math.ceil(buf.length / FILE_CHUNK_PAYLOAD);
+  
+  const metaJson = JSON.stringify({
+    n: file.name.slice(0, 80),
+    t: (file.type || 'application/octet-stream').slice(0, 50),
+    s: buf.length, c: totalChunks, i: fileId
+  });
+  const metaBytes = new TextEncoder().encode(metaJson);
+  const metaPlain = new Uint8Array(256);
+  metaPlain[0] = metaBytes.length & 0xFF;
+  metaPlain[1] = (metaBytes.length >> 8) & 0xFF;
+  metaPlain.set(metaBytes, 2);
+
+  sendFrameSafe(await _encryptFrame(NF_FILE_META | NF_ENCRYPTED, metaPlain));
+  logChat(`⇪ ارسال: ${file.name} (${file.size}B · ${totalChunks} قطعه)`, 'sys');
+
+  for (let i = 0; i < totalChunks; i++) {
+    const offset = i * FILE_CHUNK_PAYLOAD;
+    const len    = Math.min(FILE_CHUNK_PAYLOAD, buf.length - offset);
+
+    const plain = new Uint8Array(256);
+    plain[0] = fileId;
+    plain[1] = i & 0xFF;
+    plain[2] = (i >> 8) & 0xFF;
+    plain[3] = totalChunks & 0xFF;
+    plain[4] = (totalChunks >> 8) & 0xFF;
+    plain[5] = len;
+    plain.set(buf.subarray(offset, offset + len), 6);
+
+    sendFrameSafe(await _encryptFrame(NF_FILE | NF_ENCRYPTED, plain));
+    _txCount++;
+
+    if ((i & 31) === 0) {
+      const dc = _dataChannel.dataChannel;
+      if (dc && dc.bufferedAmount > 128 * 1024) {
+        await new Promise(r => setTimeout(r, 20));
+      } else if (i) {
+        await new Promise(r => setTimeout(r, 2));
+      }
+    }
+    if ((i + 1) % 64 === 0) updateHUD();
+  }
+  updateHUD();
+  logChat(`✓ ارسال کامل شد: ${file.name}`, 'sys');
+}
+
+function _handleIncomingFileMeta(plain) {
+  const len = plain[0] | (plain[1] << 8);
+  let meta;
+  try { meta = JSON.parse(new TextDecoder().decode(plain.slice(2, 2 + len))); }
+  catch (e) { logChat('[!] متادیتای فایل معیوب', 'sys'); return; }
+  _incomingFiles.set(meta.i, {
+    name: meta.n, mime: meta.t,
+    buffer: new Uint8Array(meta.s),
+    total: meta.c, received: 0, done: false
+  });
+  logChat(`⇩ دریافت: ${meta.n} (${meta.s}B · ${meta.c} قطعه)`, 'sys');
+}
+
+function handleIncomingFileChunk(plain) {
+  const fileId      = plain[0];
+  const chunkIdx    = plain[1] | (plain[2] << 8);
+  const totalChunks = plain[3] | (plain[4] << 8);
+  const payloadLen  = plain[5];
+
+  const state = _incomingFiles.get(fileId);
+  if (!state || state.done) return;
+
+  const offset = chunkIdx * FILE_CHUNK_PAYLOAD;
+  if (offset + payloadLen > state.buffer.length) {
+    _incomingFiles.delete(fileId); return;
+  }
+  state.buffer.set(plain.subarray(6, 6 + payloadLen), offset);
+  state.received++;
+  state.total = totalChunks;
+  _rxCount++;
+
+  if (state.received === totalChunks) {
+    state.done = true;
+    const blob = new Blob([state.buffer], { type: state.mime });
+    const url  = URL.createObjectURL(blob);
+    const div  = document.createElement('div');
+    div.className = 'msg sys';
+    const a = document.createElement('a');
+    a.href = url; a.download = state.name;
+    a.style.color = '#3ee'; a.style.fontWeight = 'bold';
+    a.textContent = `⬇ دانلود ${state.name}`;
+    div.appendChild(document.createTextNode('✓ دریافت کامل — '));
+    div.appendChild(a);
+    el('chat-log').appendChild(div);
+    el('chat-log').scrollTop = el('chat-log').scrollHeight;
+    _incomingFiles.delete(fileId);
+  }
+  if (state.received % 64 === 0) updateHUD();
+}
+
+// UI Logic
+el('b-host').onclick = () => {
+  el('b-host').disabled = true;
+  const roomCode = Math.floor(1000 + Math.random() * 9000).toString();
+  el('my-code').textContent = roomCode;
+  el('host-ui').style.display = 'block';
+  
+  const peer = new Peer('nexus-room-' + roomCode); window._nxPeer = peer; _bindCallEvents(peer);
+  peer.on('open', (id) => log('[Peer] Room created. Waiting...'));
+  peer.on('connection', (conn) => setupPeerConnection(conn));
+  peer.on('error', (err) => log('[Peer] Error: ' + err.message));
+};
+
+el('b-join').onclick = () => { el('join-ui').style.display = 'block'; };
+
+el('b-connect').onclick = () => {
+  const code = el('room-input').value.trim();
+  if (code.length !== 4) return log('ERROR: Please enter a 4-digit code.');
+  
+  log('[Peer] Connecting to ' + code + '...');
+  const peer = new Peer(); window._nxPeer = peer; _bindCallEvents(peer);
+  peer.on('open', () => {
+    const conn = peer.connect('nexus-room-' + code);
+    setupPeerConnection(conn);
+  });
+  peer.on('error', (err) => log('[Peer] Error: ' + err.message));
+};
+
+el('chat-send').onclick = () => {
+  const val = el('chat-input').value.trim();
+  if (val) { sendSovereignChatMessage(val); el('chat-input').value = ''; }
+};
+el('chat-input').onkeydown = (e) => { if (e.key === 'Enter') el('chat-send').click(); };
+
+
+let _activeCall = null, _localStream = null;
+
+function _bindCallEvents(p) {
+  p.on('call', async (call) => {
+    log('[AV] تماس ورودی دریافت شد...');
+    try {
+      const hasVid = confirm('تماس ورودی! با تصویر پاسخ می‌دهید؟ (Cancel برای فقط صدا)');
+      _localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: hasVid ? { width: 480, frameRate: 15 } : false });
+      if (hasVid) el('local-vid').srcObject = _localStream;
+      el('av-box').style.display = 'block';
+      call.answer(_localStream);
+      _setupMediaStream(call);
+    } catch (e) { log('[AV] خطای دسترسی به دوربین/میکروفون (نیاز به HTTPS): ' + e.message); }
+  });
+}
+
+async function _startCall(withVideo) {
+  if (!window._nxPeer || !window._nxRemoteId) return logChat('ابتدا به یک دستگاه متصل شوید', 'sys');
+  log('[AV] در حال برقراری تماس...');
+  try {
+    _localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo ? { width: 480, frameRate: 15 } : false });
+    if (withVideo) el('local-vid').srcObject = _localStream;
+    el('av-box').style.display = 'block';
+    const call = window._nxPeer.call(window._nxRemoteId, _localStream);
+    _setupMediaStream(call);
+  } catch (e) { log('[AV] خطای سخت‌افزار (نیاز به HTTPS): ' + e.message); }
+}
+
+function _setupMediaStream(call) {
+  _activeCall = call;
+  call.on('stream', (remoteStream) => {
+    el('remote-vid').srcObject = remoteStream;
+    log('[AV] ✓ ارتباط زنده صوتی/تصویری برقرار شد.');
+  });
+  call.on('close', _endCall);
+}
+
+function _endCall() {
+  if (_activeCall) { _activeCall.close(); _activeCall = null; }
+  if (_localStream) { _localStream.getTracks().forEach(t => t.stop()); _localStream = null; }
+  el('av-box').style.display = 'none';
+  log('[AV] تماس پایان یافت.');
+}
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then(() => log('[PWA] Offline Engine Ready'));
+  });
+}
+
+initCrypto().then(() => { log('[Boot] NEXUS Phase 12 Fixed. Ready.'); });
+</script>
+</body>
+</html>
