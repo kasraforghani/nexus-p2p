@@ -713,30 +713,22 @@ function _panicWipe() {
 }
 
 
-// تضمین اجرای بدون خطای موتور مش چندنفره بلافاصله پس از تایید هویت
-window._bootMeshSafe = async function() {
-  try {
-    if (typeof Peer === 'undefined') {
-      log('[Error] PeerJS library not loaded yet. Retrying in 2s...');
-      setTimeout(window._bootMeshSafe, 2000);
-      return;
-    }
-    log('[Mesh] Initializing P2P Discovery Radar...');
-    await window._bootMeshSafe();
-  } catch (e) {
-    log('[Mesh Error] ' + e.message);
-  }
-};
 
 async function _completeVaultOpen(secretSeed) {
   el('vault-screen').style.display = 'none';
-  if (typeof _initVaultCrypto === 'function') {
-    await _initVaultCrypto(secretSeed);
-    await _loadEncryptedHistory();
-  }
-  await initCrypto();
-  log('[Vault] Biometric/PIN Verified. Booting NEXUS Mesh...');
-  window._bootMeshSafe();
+  try {
+    if (typeof _initVaultCrypto === 'function') {
+      await _initVaultCrypto(secretSeed);
+      await _loadEncryptedHistory();
+    }
+  } catch (e) { console.warn('VaultDB skip:', e); }
+  try {
+    await initCrypto();
+    log('[Vault] Verified. Booting NEXUS v4.5 Mesh...');
+    if (typeof startAutonomousMesh === 'function') {
+      startAutonomousMesh();
+    }
+  } catch (e) { log('[Boot Error] ' + e.message); }
 }
 
 // سیستم احراز هویت بیومتریک دستگاه (اثر انگشت / تشخیص چهره)
