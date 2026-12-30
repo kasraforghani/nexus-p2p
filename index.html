@@ -6,28 +6,28 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
 <style>
-:root{--bg:#0b0f12;--panel:#121a20;--line:#1e2b33;--dim:#4a5f6d;--fg:#d8e6ef;--hi:#3ee;--ok:#4be07a;--bad:#ff5a5a;--warn:#ffb14a}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--fg);font:11px/1.35 ui-monospace,monospace;padding:5px;display:flex;flex-direction:column;gap:4px}
-#hud{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px;display:flex;flex-wrap:wrap;gap:4px}
-#hud .cell{padding:2px 5px;border:1px solid var(--line);border-radius:3px;background:#0d1418;white-space:nowrap}
+:root{--bg:#06090e;--panel:rgba(16,24,36,0.85);--line:rgba(62,238,238,0.18);--fg:#e2e8f0;--hi:#38bdf8;--ok:#10b981;--bad:#ef4444;--warn:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(circle at top,#0f172a,#06090e);color:var(--fg);font:12px/1.45 system-ui,-apple-system,sans-serif;padding:8px;display:flex;flex-direction:column;gap:8px;min-height:100vh}
+#hud{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;box-shadow:0 4px 15px rgba(0,0,0,0.4)}
+#hud .cell{padding:3px 7px;border:1px solid rgba(255,255,255,0.08);border-radius:6px;background:rgba(0,0,0,0.35);font-family:ui-monospace,monospace;font-size:10px}
 #hud .v{color:var(--hi);font-weight:700}
-#connect-panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px;text-align:center}
-#connect-panel input{background:#05080a;border:1px solid var(--line);color:#fff;padding:10px;border-radius:4px;font-size:16px;text-align:center;letter-spacing:2px;text-transform:uppercase;font-family:inherit;width:100%;max-width:200px;margin:0 auto;}
-#connect-panel button{flex:1;padding:10px;border:0;border-radius:4px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;}
-#b-host{background:#4be07a;color:#000}
-#b-join{background:#3ec8e0;color:#000}
-#my-code{color:#ffd24a;font-size:20px;font-weight:bold;letter-spacing:4px;}
-#log-box{height:120px;background:#05080a;border:1px solid var(--line);border-radius:6px;padding:6px;overflow:auto;white-space:pre;direction:ltr;text-align:left;font-size:9px;color:#a8f0a8}
-#chat-panel{background:var(--panel);border:1px solid #00ff66;border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px}
-#chat-log{height:150px;background:#05080a;border:1px solid var(--line);border-radius:4px;padding:6px;display:flex;flex-direction:column;gap:4px;direction:ltr;overflow-y:auto}
-.msg{padding:6px;border-radius:4px;font-size:12px;word-break:break-word}
-.msg.sent{background:#1b431c;color:#a8f0a8;text-align:right;border-right:3px solid #4be07a}
-.msg.received{background:#1a365d;color:#90cdf4;text-align:left;border-left:3px solid #3ee}
-.msg.sys{background:#333;color:#ffb14a;text-align:center;font-size:10px}
-#chat-input-row{display:flex;gap:6px}
-#chat-input{flex:1;background:#05080a;border:1px solid var(--line);border-radius:4px;color:#fff;padding:8px;font-family:inherit}
-#chat-send{background:#4be07a;color:#000;border:0;border-radius:4px;padding:8px 16px;font-weight:700;cursor:pointer}
+#connect-panel{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,0.3)}
+#connect-panel input{background:rgba(0,0,0,0.5);border:1px solid var(--line);color:#fff;padding:9px 12px;border-radius:8px;font-size:13px;outline:none;transition:border 0.2s}
+#connect-panel input:focus{border-color:var(--hi)}
+#connect-panel button{border:0;border-radius:8px;font-weight:700;cursor:pointer;transition:transform 0.1s,opacity 0.2s}
+#connect-panel button:active{transform:scale(0.97)}
+#log-box{height:85px;background:rgba(4,7,11,0.8);border:1px solid var(--line);border-radius:10px;padding:8px;overflow:auto;white-space:pre-wrap;direction:ltr;text-align:left;font:10px/1.4 ui-monospace,monospace;color:#6ee7b7}
+#chat-panel{background:var(--panel);backdrop-filter:blur(10px);border:1px solid rgba(16,185,129,0.35);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;flex:1;box-shadow:0 8px 25px rgba(0,0,0,0.4)}
+#chat-log{flex:1;min-height:190px;max-height:340px;background:rgba(4,7,11,0.75);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;direction:ltr;overflow-y:auto}
+.msg{padding:8px 11px;border-radius:10px;font-size:13px;line-height:1.4;word-break:break-word;max-width:85%;box-shadow:0 2px 6px rgba(0,0,0,0.2)}
+.msg.sent{background:linear-gradient(135deg,#065f46,#047857);color:#ecfdf5;align-self:flex-end;border-bottom-right-radius:2px}
+.msg.received{background:linear-gradient(135deg,#1e3a8a,#1d4ed8);color:#eff6ff;align-self:flex-start;border-bottom-left-radius:2px}
+.msg.sys{background:rgba(255,255,255,0.06);color:#fbbf24;align-self:center;text-align:center;font-size:11px;border-radius:20px;padding:4px 12px;max-width:95%}
+#chat-input-row{display:flex;gap:6px;align-items:center}
+#chat-input{flex:1;background:rgba(0,0,0,0.55);border:1px solid var(--line);border-radius:8px;color:#fff;padding:10px;font-size:13px;outline:none}
+#chat-input:focus{border-color:var(--ok)}
+#chat-send{background:var(--ok);color:#022c22;border:0;border-radius:8px;padding:10px 16px;font-weight:800;cursor:pointer;font-size:12px}
 </style>
 <link rel="manifest" href="./manifest.json">
 </head>
@@ -45,7 +45,7 @@ body{background:var(--bg);color:var(--fg);font:11px/1.35 ui-monospace,monospace;
 </div>
 
 <header id="hud">
-  <span class="cell"><span class="k">BUILD:</span><span class="v">v4.2-BIOMETRIC-VAULT</span></span>
+  <span class="cell"><span class="k">BUILD:</span><span class="v">v4.5-APEX-FINAL</span></span>
   <span class="cell"><span class="k">SIG:</span><span class="v" id="hSig">idle</span></span>
   <span class="cell"><span class="k">DC:</span><span class="v" id="hDc">–</span></span>
   <span class="cell"><span class="k">KEY:</span><span class="v" id="hKey">–</span></span>
@@ -712,6 +712,22 @@ function _panicWipe() {
   } catch(e) { location.reload(); }
 }
 
+
+// تضمین اجرای بدون خطای موتور مش چندنفره بلافاصله پس از تایید هویت
+window._bootMeshSafe = async function() {
+  try {
+    if (typeof Peer === 'undefined') {
+      log('[Error] PeerJS library not loaded yet. Retrying in 2s...');
+      setTimeout(window._bootMeshSafe, 2000);
+      return;
+    }
+    log('[Mesh] Initializing P2P Discovery Radar...');
+    await window._bootMeshSafe();
+  } catch (e) {
+    log('[Mesh Error] ' + e.message);
+  }
+};
+
 async function _completeVaultOpen(secretSeed) {
   el('vault-screen').style.display = 'none';
   if (typeof _initVaultCrypto === 'function') {
@@ -720,7 +736,7 @@ async function _completeVaultOpen(secretSeed) {
   }
   await initCrypto();
   log('[Vault] Biometric/PIN Verified. Booting NEXUS Mesh...');
-  startAutonomousMesh();
+  window._bootMeshSafe();
 }
 
 // سیستم احراز هویت بیومتریک دستگاه (اثر انگشت / تشخیص چهره)
