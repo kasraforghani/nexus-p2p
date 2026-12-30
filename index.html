@@ -6147,6 +6147,114 @@ _playNXAVFile = async function(fileList) {
   }
 };
 
+
+// =========================================================================
+// BLOCK 112: Industrial Software Coprocessor (Aspen, MATLAB, ANSYS, AutoCAD)
+// =========================================================================
+function _downloadTextArtifact(filename, content) {
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
+const _prevProcessChem112 = _processChemQuery;
+_processChemQuery = function() {
+  const inp = document.getElementById('chem-inp');
+  const q = (inp.value || '').trim();
+  if (!q) return;
+
+  const _m = q.match(/[-+]?[0-9]*\.?[0-9]+/g);
+  const n = _m ? _m.map(Number) : [];
+
+  // ۱. Aspen HYSYS & Aspen Plus (تولید فایل ورودی .INP + انتخاب پکیج ترمودینامیکی)
+  if (q.includes('هایسیس') || q.includes('اسپن') || q.includes('aspen') || q.includes('hysys')) {
+    inp.value = '';
+    const isPolar = q.includes('الکل') || q.includes('اتانول') || q.includes('آب') || q.includes('متانول') || q.includes('اسید');
+    const pkg = isPolar ? 'NRTL / UNIQUAC (محلول‌های قطبی و غیرآیده‌آل)' : 'Peng-Robinson / SRK (هیدروکربن‌ها و گازهای پرفشار)';
+    const inpCode = [
+      '; NEXUS Block 112 - Aspen Plus V14/V15 Input File',
+      'TITLE "NEXUS Automated Process Simulation"',
+      'IN-UNITS MET',
+      'COMPONENTS',
+      isPolar ? '  ETHANOL C2H6O / WATER H2O' : '  METHANE CH4 / ETHANE C2H6 / PROPANE C3H8',
+      'PROPERTIES ' + (isPolar ? 'NRTL' : 'PENG-ROB'),
+      'STREAM FEED',
+      '  SUBSTREAM MIXED TEMP=80 PRES=1.5 MOLE-FLOW=100',
+      'BLOCK COL1 RADFRAC',
+      '  PARAM NSTAGE=15',
+      '  FEEDS FEED 8',
+      '  PRODUCTS DIST 1 L / BOTT 15 L',
+      '  P-SPEC 1 1.2',
+      '  COL-SPECS D:F=0.5 MOLE-RR=1.8'
+    ].join('\n');
+    _downloadTextArtifact('nexus_aspen_sim.inp', inpCode);
+    _chemAppendLog('🏭 متخصص Aspen HYSYS & Aspen Plus (نسخه جدید)',
+      `• پکیج سیال پیشنهادی (Fluid Package): ${pkg}\n• فایل شبیه‌سازی آماده اجرا (nexus_aspen_sim.inp) برای Aspen Plus دانلود شد.\n• راهنمای HYSYS: در تب Properties پکیج ${isPolar ? 'NRTL' : 'Peng-Robinson'} را انتخاب کرده و در محیط Simulation از بلوک Distillation Column (3-Phase/Refluxed) استفاده کنید.`, '#38bdf8');
+    return;
+  }
+
+  // ۲. MATLAB (تولید اسکریپت حل معادلات دیفرانسیل راکتور ode45 و رسم گراف)
+  if (q.includes('متلب') || q.includes('matlab') || q.includes('ode45')) {
+    inp.value = '';
+    const kVal = n[0] || 0.35;
+    const mCode = [
+      '% NEXUS Block 112 - MATLAB Reactor Kinetics & 3D Visualization',
+      'clc; clear; close all;',
+      `k = ${kVal}; % Reaction rate constant`,
+      'C0 = [2.0; 0.0]; % Initial concentrations [CA0; CB0]',
+      'tspan = [0 10];',
+      'odefun = @(t, C) [-k * C(1)^2; k * C(1)^2];',
+      '[t, C] = ode45(odefun, tspan, C0);',
+      'figure("Color","k"); plot(t, C(:,1), "g-", t, C(:,2), "c--", "LineWidth", 2);',
+      'grid on; xlabel("Time (min)"); ylabel("Conc (mol/L)"); legend("Reactant A", "Product B");'
+    ].join('\n');
+    _downloadTextArtifact('nexus_reactor_ode45.m', mCode);
+    _chemAppendLog('💻 متخصص MATLAB & Simulink',
+      `• کد حل عددی راکتور غیرخطی با الگوریتم ode45 تولید و در فایل nexus_reactor_ode45.m ذخیره شد.\n• آماده اجرا در MATLAB R2024b/R2025a با رسم خودکار نمودار غلظت.`, '#fbbf24');
+    return;
+  }
+
+  // ۳. ANSYS Fluent (تولید فایل ماکرو ژورنال .JOU و انتخاب مدل آشفتگی CFD)
+  if (q.includes('فلوئنت') || q.includes('انسیس') || q.includes('ansys') || q.includes('fluent') || q.includes('cfd')) {
+    inp.value = '';
+    const reVal = n[0] || 45000;
+    const turbModel = reVal < 2300 ? 'laminar' : (reVal < 10000 ? 'k-omega sst' : 'k-epsilon realizable');
+    const jouCode = [
+      '; NEXUS Block 112 - ANSYS Fluent Journal Macro (.jou)',
+      '/define/models/solver/pressure-based yes',
+      `/define/models/viscous/${turbModel.replace(' ', '-')} yes`,
+      '/define/materials/change-create air water-liquid yes constant 998.2 no no yes constant 0.001003 no no no',
+      '/solve/initialize/hyb-initialization',
+      '/solve/iterate 250'
+    ].join('\n');
+    _downloadTextArtifact('nexus_fluent_setup.jou', jouCode);
+    _chemAppendLog('🌪️ متخصص دینامیک سیالات محاسباتی (ANSYS Fluent)',
+      `• عدد رینولدز تشخیص‌داده‌شده: ${reVal} → مدل آشفتگی بهینه: ${turbModel.toUpperCase()}\n• ماکرو ژورنال خودکار (nexus_fluent_setup.jou) دانلود شد؛ در Fluent از منوی File > Read > Journal اجرا کنید.`, '#4be07a');
+    return;
+  }
+
+  // ۴. AutoCAD (تولید اسکریپت ترسیم خودکار .SCR برای تجهیزات فرآیندی)
+  if (q.includes('اتوکد') || q.includes('اسکریپت') || q.includes('autocad') || q.includes('سالید')) {
+    inp.value = '';
+    const scrCode = [
+      '; NEXUS Block 112 - AutoCAD Automated Heat Exchanger & Vessel Script',
+      'RECTANG 0,0 1200,400',
+      'CIRCLE 200,200 150',
+      'CIRCLE 1000,200 150',
+      'LINE 0,200 1200,200 ',
+      'ZOOM E'
+    ].join('\n');
+    _downloadTextArtifact('nexus_equipment.scr', scrCode);
+    _chemAppendLog('📐 متخصص AutoCAD & SolidWorks',
+      `• فایل اسکریپت ترسیم خودکار (nexus_equipment.scr) تولید و دانلود شد.\n• کافی است فایل .scr را داخل محیط AutoCAD بکشید و رها کنید (Drag & Drop) تا نقشه به صورت خودکار ترسیم شود.`, '#f472b6');
+    return;
+  }
+
+  return _prevProcessChem112();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
