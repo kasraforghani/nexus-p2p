@@ -540,6 +540,7 @@ setupPeerConnection = function(conn) {
 let _radarTimer = null;
 
 async function startAutonomousMesh() {
+  try {
   if (_autoTimer) clearTimeout(_autoTimer);
   if (typeof _radarTimer !== 'undefined' && _radarTimer) clearInterval(_radarTimer);
   if (_radarTimer) clearInterval(_radarTimer);
@@ -601,6 +602,7 @@ async function startAutonomousMesh() {
     });
   }
   tryClaimSlot();
+  } catch(err) { log('[Mesh Crash] ' + err.message); }
 }
 
 
@@ -726,7 +728,10 @@ async function _completeVaultOpen(secretSeed) {
     await initCrypto();
     log('[Vault] Verified. Booting NEXUS v4.5 Mesh...');
     if (typeof startAutonomousMesh === 'function') {
-      startAutonomousMesh();
+      log('[System] Calling startAutonomousMesh()...');
+      await startAutonomousMesh();
+    } else {
+      log('[CRITICAL] startAutonomousMesh function is missing!');
     }
   } catch (e) { log('[Boot Error] ' + e.message); }
 }
