@@ -6255,6 +6255,78 @@ _processChemQuery = function() {
   return _prevProcessChem112();
 };
 
+
+// =========================================================================
+// BLOCK 113: Autonomous Multi-Domain Synthesis & Cross-Science Orchestrator
+// =========================================================================
+function _runMultiDomainSynthesis(q, nums) {
+  // تشخیص خودکار ماده شیمیایی از بانک اطلاعاتی یا انتخاب متان به عنوان مبنا
+  const matKey = Object.keys(CHEM_DB).find(x => q.includes(x)) || 'متان';
+  const mat = CHEM_DB[matKey];
+
+  const T_K = nums[0] || 350;
+  const P_bar = nums[1] || 40;
+  const flow = nums[2] || 15;
+  const R = 83.1446;
+
+  // گام ۱ [علم ترمودینامیک]: محاسبه ضریب تراکم‌پذیری Z و حجم مولی گاز واقعی (پنگ-رابینسون)
+  const Tr = T_K / mat.Tc;
+  const kp = 0.37464 + 1.54226 * mat.w - 0.26992 * mat.w * mat.w;
+  const a = 0.45724 * (R * R * mat.Tc * mat.Tc / mat.Pc) * Math.pow(1 + kp * (1 - Math.sqrt(Tr)), 2);
+  const b = 0.0778 * (R * mat.Tc / mat.Pc);
+  const A = (a * P_bar) / (R * R * T_K * T_K), B = (b * P_bar) / (R * T_K);
+  let Z = 1.0;
+  for (let i = 0; i < 40; i++) {
+    Z -= (Z*Z*Z - (1-B)*Z*Z + (A - 3*B*B - 2*B)*Z - (A*B - B*B - B*B*B)) / (3*Z*Z - 2*(1-B)*Z + (A - 3*B*B - 2*B));
+  }
+  const V_molar = (Z * R * T_K) / P_bar; // cm3/mol
+  const density_kgm3 = (mat.mw / V_molar) * 1000; // اتصال مستقیم خروجی ترمودینامیک به سیالات!
+
+  // گام ۲ [علم مکانیک سیالات و فیزیک]: محاسبه عدد رینولدز و رژیم جریان لوله با چگالی واقعی
+  const pipeD = 0.08, vel = 3.5, visc = 0.000015;
+  const Re = (density_kgm3 * vel * pipeD) / visc;
+  const regime = Re > 4000 ? 'متلاطم (Turbulent)' : 'آرام (Laminar)';
+
+  // گام ۳ [مهندسی شیمی و سینتیک آرنیوس]: محاسبه سرعت واکنش در دمای T و حجم راکتور PFR
+  const k_rate = 1.2e6 * Math.exp(-42000 / (8.31446 * T_K));
+  const targetX = 0.85;
+  const V_pfr = (-flow * Math.log(1 - targetX)) / Math.max(0.01, k_rate);
+
+  // گام ۴ [علوم صنعتی و بهینه‌سازی]: انتخاب هوشمند مدل CFD و پکیج شبیه‌ساز صنعتی
+  const cfdModel = Re > 10000 ? 'k-epsilon Realizable' : 'k-omega SST';
+  const simPkg = (matKey === 'آب' || matKey === 'اتانول' || matKey === 'متانول') ? 'NRTL' : 'Peng-Robinson';
+
+  // تحریک هسته Swarm برای ثبت استنتاج ترکیبی
+  try { if (typeof emitEvent === 'function') emitEvent(1, 0xB3, 113); } catch (e) {}
+
+  const report = [
+    `۱. [ترمودینامیک واقعی · ${matKey}]: Z = ${Z.toFixed(4)} | چگالی واقعی سیال = ${density_kgm3.toFixed(2)} kg/m³`,
+    `۲. [مکانیک سیالات · اتصال داده‌ای]: عدد رینولدز Re = ${Re.toFixed(0)} → رژیم ${regime}`,
+    `۳. [سینتیک آرنیوس و طراحی راکتور]: k(T) = ${k_rate.toFixed(3)} min⁻¹ → حجم بهینه PFR = ${V_pfr.toFixed(2)} L (تبدیل ۸۵٪)`,
+    `۴. [انتخاب خودکار نرم‌افزار صنعتی]: پکیج HYSYS = ${simPkg} | مدل آشفتگی ANSYS Fluent = ${cfdModel}`
+  ].join('\n');
+
+  _chemAppendLog('🧠 تحلیل ترکیبی و زنجیره‌ای علوم (Multi-Domain Synthesis)', report, '#38bdf8');
+}
+
+const _prevProcessChem113 = _processChemQuery;
+_processChemQuery = function() {
+  const inp = document.getElementById('chem-inp');
+  const q = (inp.value || '').trim();
+  if (!q) return;
+
+  // فعال‌سازی موتور ترکیب‌گر خودکار هنگام طرح مسائل چندبعدی یا کلیدواژه‌های تحلیلی
+  if (q.includes('تحلیل جامع') || q.includes('ترکیب') || q.includes('پروژه') || q.includes('واحد') || q.includes('طراحی کامل')) {
+    inp.value = '';
+    const _m = q.match(/[-+]?[0-9]*\.?[0-9]+/g);
+    const nums = _m ? _m.map(Number) : [];
+    _runMultiDomainSynthesis(q, nums);
+    return;
+  }
+
+  return _prevProcessChem113();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
