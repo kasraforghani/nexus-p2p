@@ -5215,10 +5215,30 @@ function _chemQuickFill(txt) {
   if (inp) { inp.value = txt; _processChemQuery(); }
 }
 
+const _CHEM_POOL_CAP = 6;
+const _chemNodePool = [];
+let _chemPoolCursor = 0;
+
 function _chemAppendLog(title, body, color = '#4be07a') {
   const out = document.getElementById('chem-out');
   if (!out) return;
-  out.innerHTML += `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #1e2b33;"><strong style="color:${color};">${title}</strong>\n${body}</div>`;
+  let row = _chemNodePool[_chemPoolCursor];
+  if (!row) {
+    row = document.createElement('div');
+    row.style.marginTop = '6px';
+    row.style.paddingTop = '6px';
+    row.style.borderTop = '1px solid #1e2b33';
+    const hdr = document.createElement('strong');
+    const txt = document.createElement('div');
+    row.appendChild(hdr);
+    row.appendChild(txt);
+    _chemNodePool[_chemPoolCursor] = row;
+  }
+  row.firstChild.style.color = color;
+  row.firstChild.textContent = title;
+  row.lastChild.textContent = body;
+  out.appendChild(row);
+  _chemPoolCursor = (_chemPoolCursor + 1) % _CHEM_POOL_CAP;
   out.scrollTop = out.scrollHeight;
 }
 
@@ -5255,7 +5275,7 @@ function _processChemQuery() {
     if (typeof emitEvent === 'function') emitEvent(1, 0x97, q.length);
   } catch (e) {}
 
-  const nums = (q.match(/[-+]?[0-9]*\.?[0-9]+/g) || []).map(Number);
+  const _m = q.match(/[-+]?[0-9]*\.?[0-9]+/g); const nums = _m ? _m.map(Number) : [];
 
   // ۲. تشخیص و حل مسائل فشار بخار آنتوان
   if (q.includes('آنتوان') || q.includes('فشار بخار') || q.includes('antoine')) {
