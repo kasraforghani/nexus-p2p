@@ -5318,7 +5318,43 @@ function _processChemQuery() {
     const v = n[0] || 10;
     return _chemAppendLog('📐 تبدیل واحدها', `${v} bar = ${(v*100).toFixed(1)} kPa = ${(v*0.9869).toFixed(3)} atm = ${(v*14.504).toFixed(2)} psi`, '#fbbf24');
   }
-  _chemAppendLog('🧠 هسته جامع علوم (Blocks 97-104)', 'آماده محاسبات ترمودینامیک، راکتور، تقطیر، نسبیت، کوانتوم، الکتروشیمی، نانو و آمار.');
+  // ۴. علوم مهندسی جامع (هوافضا، مکانیک، برق، عمران، مواد، مخابرات و AI)
+  if (q.includes('هوافضا') || q.includes('موشک') || q.includes('ماخ') || q.includes('تنش')) {
+    if (q.includes('تنش') || q.includes('مدول')) {
+      const F = n[0] || 50000, A = n[1] || 0.01, dL = n[2] || 0.002, L0 = n[3] || 2.0;
+      const sig = F / A, eps = dL / L0, E = sig / eps;
+      return _chemAppendLog('⚙️ مکانیک جامدات و مقاومت مصالح', `تنش σ=${(sig/1e6).toFixed(2)} MPa | کرنش ε=${eps.toFixed(5)} | مدول یانگ E=${(E/1e9).toFixed(2)} GPa`);
+    }
+    const Isp = n[0] || 320, m0 = n[1] || 5000, mf = n[2] || 1200;
+    const dv = Isp * 9.80665 * Math.log(m0 / Math.max(1, mf));
+    return _chemAppendLog('🚀 هوافضا و پیشرانش (معادله موشک تسیولکوفسکی)', `Isp=${Isp}s | نسبت جرم=${(m0/mf).toFixed(2)} → Δv = ${dv.toFixed(1)} m/s (${(dv/1000).toFixed(2)} km/s)`);
+  }
+  if (q.includes('برق') || q.includes('مدار') || q.includes('امپدانس') || q.includes('rlc')) {
+    const R = n[0] || 10, L = n[1] || 0.05, C = n[2] || 0.0001, f = n[3] || 50;
+    const w = 2 * Math.PI * f, XL = w * L, XC = 1 / (w * C);
+    const Z = Math.sqrt(R * R + Math.pow(XL - XC, 2));
+    const fres = 1 / (2 * Math.PI * Math.sqrt(L * C));
+    return _chemAppendLog('⚡ مهندسی برق و تحلیل مدارهای AC (RLC)', `امپدانس کل Z=${Z.toFixed(2)} Ω | XL=${XL.toFixed(2)}Ω , XC=${XC.toFixed(2)}Ω | فرکانس تشدید=${fres.toFixed(2)} Hz`);
+  }
+  if (q.includes('عمران') || q.includes('سازه') || q.includes('تیر') || q.includes('اینرسی')) {
+    const w = n[0] || 20, L = n[1] || 6, b = n[2] || 0.3, h = n[3] || 0.5;
+    const Mmax = (w * L * L) / 8;
+    const I = (b * Math.pow(h, 3)) / 12;
+    const sigma_b = (Mmax * 1000 * (h / 2)) / I;
+    return _chemAppendLog('🏗️ مهندسی عمران و تحلیل سازه‌ها', `ممان خمشی بیشینه M_max=${Mmax.toFixed(2)} kN·m | ممان اینرسی I=${I.toExponential(3)} m⁴ | تنش خمشی=${(sigma_b/1e6).toFixed(2)} MPa`);
+  }
+  if (q.includes('مواد') || q.includes('متالورژی') || q.includes('دانه') || q.includes('هال')) {
+    const sig0 = n[0] || 70, ky = n[1] || 0.74, d_mm = n[2] || 0.025;
+    const sig_y = sig0 + ky / Math.sqrt(d_mm);
+    return _chemAppendLog('🔩 مهندسی مواد و متالورژی (رابطه هال-پچ)', `اندازه دانه d=${d_mm}mm → استحکام تسلیم σ_y = ${sig_y.toFixed(2)} MPa`);
+  }
+  if (q.includes('مخابرات') || q.includes('شانون') || q.includes('ظرفیت') || q.includes('آنتروپی')) {
+    const B_mhz = n[0] || 20, snr_db = n[1] || 30;
+    const snr_lin = Math.pow(10, snr_db / 10);
+    const cap_mbps = B_mhz * Math.log2(1 + snr_lin);
+    return _chemAppendLog('📡 مهندسی مخابرات و نظریه اطلاعات (قضیه شانون-هارتلی)', `پهنای باند=${B_mhz}MHz | SNR=${snr_db}dB → حداکثر ظرفیت کانال C = ${cap_mbps.toFixed(2)} Mbps`);
+  }
+  _chemAppendLog('🧠 هسته جامع علوم و مهندسی (Blocks 97-105)', 'آماده محاسبات ترمودینامیک، راکتور، تقطیر، نسبیت، کوانتوم، الکتروشیمی، نانو و آمار.');
 }
 
 document.getElementById('chem-run').onclick = _processChemQuery;
