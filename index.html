@@ -5717,6 +5717,120 @@ function _exportNX3DBinary() {
   _chemAppendLog('⚡ فایل باینری اختصاصی .NX3D ذخیره شد', `حجم نهایی فوق‌فشرده: ${byteLen} بایت (آماده بارگذاری آنی در موبایل)`, '#f472b6');
 }
 
+
+// =========================================================================
+// BLOCK 109: Interactive 3D ChemEng Professor + .NXVID Lesson Format
+// =========================================================================
+const CHEM_LESSONS = {
+  'تقطیر': {
+    title: 'آموزش تصویری و سه‌بعدی برج تقطیر جزء‌به‌جزء',
+    shape: 'cylinder',
+    script: 'در برج تقطیر، جداسازی بر اساس اختلاف نقطه جوش انجام می‌شود. بخار سبک‌تر به سمت سینی‌های بالایی و کندانسور حرکت می‌کند و مایع سنگین‌تر به سمت پایین و ریبویلر سرازیر می‌شود. نسبت برگشت بالاتر، خلوص محصول را افزایش می‌دهد اما نیاز به انرژی حرارتی را بیشتر می‌کند.'
+  },
+  'راکتور': {
+    title: 'آموزش سه‌بعدی راکتور همزن‌دار پیوسته (CSTR) و لوله‌ای (PFR)',
+    shape: 'cylinder',
+    script: 'در راکتور CSTR، اختلاط کامل است و غلظت در تمام نقاط راکتور با غلظت خروجی برابر است. اما در راکتور لوله‌ای PFR، واکنش‌دهنده‌ها به صورت پیستونی حرکت می‌کنند و غلظت در طول راکتور کاهش می‌یابد؛ به همین دلیل برای واکنش‌های مرتبه مثبت، راکتور PFR به حجم کمتری نیاز دارد.'
+  },
+  'ترمودینامیک': {
+    title: 'آموزش معادلات حالت گازهای واقعی و ضریب تراکم‌پذیری',
+    shape: 'cube',
+    script: 'در فشارهای بالا و دماهای نزدیک به نقطه بحرانی، حجم مولکول‌ها و نیروهای جاذبه بین آن‌ها قابل چشم‌پوشی نیست. معادله حالت پنگ رابینسون با استفاده از دمای بحرانی و ضریب بی‌مرکزی، انحراف از رفتار گاز ایده‌آل را با دقت بالا محاسبه می‌کند.'
+  },
+  'سیالات': {
+    title: 'آموزش رژیم جریان آرام و متلاطم (عدد رینولدز)',
+    shape: 'cylinder',
+    script: 'عدد رینولدز نسبت نیروهای اینرسی به نیروهای لزجت است. وقتی رینولدز زیر دو هزار و صد باشد جریان آرام و لایه‌ای است، و بالای چهار هزار جریان متلاطم و گردابی می‌شود که انتقال حرارت و جرم را به شدت افزایش می‌دهد.'
+  }
+};
+
+let _lastLessonObj = CHEM_LESSONS['تقطیر'];
+let _animTimer109 = null;
+
+function _speakPersianLesson(text) {
+  try {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'fa-IR';
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+}
+
+function _start3DLessonAnimation(lesson) {
+  _lastLessonObj = lesson;
+  _open3DStudio(lesson.shape === 'cube' ? 'مکعب' : 'راکتور');
+  if (_animTimer109) clearInterval(_animTimer109);
+  let step = 0;
+  _animTimer109 = setInterval(() => {
+    const box = document.getElementById('studio-3d-box');
+    if (!box || box.style.display === 'none' || step > 180) {
+      clearInterval(_animTimer109);
+      return;
+    }
+    _s3dRotY += 0.04;
+    _s3dRotX = 0.35 + Math.sin(step * 0.08) * 0.15;
+    _render3DViewport();
+    step++;
+  }, 50);
+}
+
+function _exportNXVIDLesson() {
+  const pkg = {
+    magic: 'NXVID-1.0',
+    created: Date.now(),
+    title: _lastLessonObj.title,
+    shape: _lastLessonObj.shape,
+    script: _lastLessonObj.script,
+    verts: _s3dVerts,
+    edges: _s3dEdges
+  };
+  const blob = new Blob([JSON.stringify(pkg)], { type: 'application/x-nxvid' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'nexus_lesson.nxvid';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  _chemAppendLog('🎬 بسته آموزشی .NXVID صادر شد', `عنوان: ${_lastLessonObj.title} (حجم فوق‌فشرده آماده پخش آفلاین)`, '#f0abfc');
+}
+
+async function _playNXVIDFile(fileList) {
+  const file = fileList && fileList[0];
+  if (!file) return;
+  try {
+    const pkg = JSON.parse(await file.text());
+    if (pkg.magic !== 'NXVID-1.0') throw new Error('فرمت فایل NXVID معتبر نیست');
+    _s3dVerts = pkg.verts || _s3dVerts;
+    _s3dEdges = pkg.edges || _s3dEdges;
+    _start3DLessonAnimation(pkg);
+    _speakPersianLesson(pkg.script);
+    _chemAppendLog('▶ در حال پخش درس .NXVID: ' + pkg.title, pkg.script, '#f0abfc');
+  } catch (e) {
+    _chemAppendLog('⚠️ خطای پخش فایل آموزشی', e.message, '#ef4444');
+  }
+}
+
+const _prevProcessChem109 = _processChemQuery;
+_processChemQuery = function() {
+  const inp = document.getElementById('chem-inp');
+  const q = (inp.value || '').trim();
+  if (!q) return;
+
+  if (q.includes('توضیح') || q.includes('آموزش') || q.includes('استاد') || q.includes('درس') || q.includes('چیست')) {
+    inp.value = '';
+    const key = Object.keys(CHEM_LESSONS).find(k => q.includes(k)) || 'تقطیر';
+    const lesson = CHEM_LESSONS[key];
+    _start3DLessonAnimation(lesson);
+    _speakPersianLesson(lesson.script);
+    _chemAppendLog('🎓 ' + lesson.title + ' (پخش صوتی + انیمیشن 3D)', lesson.script, '#f0abfc');
+    return;
+  }
+
+  return _prevProcessChem109();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
@@ -5763,6 +5877,9 @@ function _exportNX3DBinary() {
         <button type="button" onclick="_export3DFormat('gltf')" style="flex:1;background:#6b21a8;color:#faf5ff;border:0;border-radius:4px;padding:5px;font-size:10px;font-weight:bold;cursor:pointer;">⬇ .GLTF (وب/AR)</button>
         <button type="button" onclick="_export3DFormat('dxf')" style="flex:1;background:#92400e;color:#fffbeb;border:0;border-radius:4px;padding:5px;font-size:10px;font-weight:bold;cursor:pointer;">⬇ .DXF (AutoCAD)</button>
         <button type="button" onclick="_exportNX3DBinary()" style="flex:1;background:#be185d;color:#fdf2f8;border:0;border-radius:4px;padding:5px;font-size:10px;font-weight:bold;cursor:pointer;">⚡ .NX3D (فشرده موبایل)</button>
+        <button type="button" onclick="_exportNXVIDLesson()" style="flex:1;background:#7e22ce;color:#faf5ff;border:0;border-radius:4px;padding:5px;font-size:10px;font-weight:bold;cursor:pointer;">🎬 ذخیره درس .NXVID</button>
+        <input type="file" id="nxvid-inp" accept=".nxvid" style="display:none;" onchange="_playNXVIDFile(this.files);this.value='';">
+        <button type="button" onclick="document.getElementById('nxvid-inp').click()" style="flex:1;background:#4338ca;color:#eef2ff;border:0;border-radius:4px;padding:5px;font-size:10px;font-weight:bold;cursor:pointer;">▶ پخش .NXVID</button>
       </div>
     </div>
     <div id="chem-out" style="height:110px;overflow-y:auto;background:#05080a;border:1px solid #1e2b33;border-radius:6px;padding:8px;font-size:11px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap;">
