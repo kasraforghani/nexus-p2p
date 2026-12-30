@@ -56,7 +56,7 @@ body{background:radial-gradient(circle at top,#0f172a,#06090e);color:var(--fg);f
 </div>
 
 <header id="hud">
-  <span class="cell"><span class="k">BUILD:</span><span class="v">v13.0-OMEGA-CORE</span></span>
+  <span class="cell"><span class="k">BUILD:</span><span class="v">v14.0-OFFLINE-SOVEREIGN</span></span>
   <span class="cell"><span class="k">SIG:</span><span class="v" id="hSig">idle</span></span>
   <span class="cell"><span class="k">DC:</span><span class="v" id="hDc">–</span></span>
   <span class="cell"><span class="k">KEY:</span><span class="v" id="hKey">–</span></span>
@@ -75,7 +75,8 @@ body{background:radial-gradient(circle at top,#0f172a,#06090e);color:var(--fg);f
   </div>
   <div style="display:flex;gap:6px;align-items:center;">
     <input type="password" id="secret-channel" value="nexus-sovereign-key" placeholder="کلید کانال مخفی" style="flex:1;">
-    <button type="button" onclick="startAutonomousMesh()" style="background:#10b981;color:#022c22;padding:8px 12px;">همگام‌سازی</button>
+    <button type="button" onclick="startAutonomousMesh()" style="background:#10b981;color:#022c22;padding:8px 10px;">همگام‌سازی</button>
+    <button type="button" onclick="_openOfflineModal()" style="background:#f59e0b;color:#000;padding:8px 10px;" title="اتصال مستقیم روی هات‌اسپات بدون اینترنت">📡 آفلاین</button>
   </div>
 </div>
 
@@ -101,6 +102,7 @@ body{background:radial-gradient(circle at top,#0f172a,#06090e);color:var(--fg);f
     <input type="file" id="nexus_file_input" style="display:none;" onchange="transmitSovereignFile(this.files); this.value='';">
     <button type="button" onclick="document.getElementById('nexus_file_input').click()" style="background:#0284c7;color:#fff;border:0;border-radius:8px;padding:10px 12px;cursor:pointer;font-weight:bold;">📎</button>
     <button type="button" id="b-voice-note" onclick="_toggleVoiceNote()" style="background:#d97706;color:#fff;border:0;border-radius:8px;padding:10px 12px;cursor:pointer;font-weight:bold;">🎤</button>
+    <button type="button" id="b-voice-cmd" onclick="_startVoiceCommand()" style="background:#7c3aed;color:#fff;border:0;border-radius:8px;padding:10px 12px;cursor:pointer;font-weight:bold;" title="فرمان صوتی به هوش مصنوعی">🗣️</button>
   </div>
 </div>
 
@@ -769,5 +771,21 @@ _completeVaultOpen = async function(seed) {
 setInterval(_runOmegaOptimization, 120000);
 
 </script>
+
+<div id="offline-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);backdrop-filter:blur(6px);z-index:9998;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#0f172a;border:1px solid #f59e0b;border-radius:12px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;text-align:right;">
+    <div style="color:#fbbf24;font-weight:bold;font-size:14px;">📡 اتصال مستقیم بدون اینترنت (LAN / Hotspot)</div>
+    <div style="color:#cbd5e1;font-size:11px;">وقتی اینترنت قطع است، گوشی‌ها را به یک هات‌اسپات وصل کنید. دستگاه اول «ساخت دعوت‌نامه» را بزند و کد را به دستگاه دوم بدهد:</div>
+    <div style="display:flex;gap:6px;">
+      <button type="button" onclick="_createOfflineOffer()" style="flex:1;background:#2563eb;color:#fff;border:0;padding:8px;border-radius:6px;font-weight:bold;cursor:pointer;">۱. ساخت دعوت‌نامه</button>
+      <button type="button" onclick="_acceptOfflineCode()" style="flex:1;background:#10b981;color:#022c22;border:0;padding:8px;border-radius:6px;font-weight:bold;cursor:pointer;">۲. ثبت کد طرف مقابل</button>
+    </div>
+    <textarea id="offline-sdp-box" rows="4" placeholder="کد اتصال آفلاین اینجا ظاهر می‌شود یا کد دریافتی را اینجا پیست کنید..." style="background:#030507;border:1px solid #334155;color:#38bdf8;padding:8px;border-radius:6px;font-size:10px;direction:ltr;"></textarea>
+    <div style="display:flex;gap:6px;">
+      <button type="button" onclick="navigator.clipboard.writeText(el('offline-sdp-box').value);log('[Offline] Code copied!')" style="flex:1;background:#334155;color:#fff;border:0;padding:8px;border-radius:6px;cursor:pointer;">📋 کپی کد</button>
+      <button type="button" onclick="el('offline-modal').style.display='none'" style="background:#ef4444;color:#fff;border:0;padding:8px 14px;border-radius:6px;cursor:pointer;">بستن</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
