@@ -5215,38 +5215,15 @@ function _chemQuickFill(txt) {
   if (inp) { inp.value = txt; _processChemQuery(); }
 }
 
-const _CHEM_POOL_CAP = 5;
-const _chemSlots = [];
 let _chemSlotIdx = 0;
-let _chemPoolReady = false;
-
 function _chemAppendLog(title, body, color = '#4be07a') {
-  const out = document.getElementById('chem-out');
-  if (!out) return;
-  if (!_chemPoolReady) {
-    out.textContent = '';
-    for (let i = 0; i < _CHEM_POOL_CAP; i++) {
-      const row = document.createElement('div');
-      row.style.marginTop = '5px';
-      row.style.paddingTop = '5px';
-      row.style.borderTop = '1px solid #1e2b33';
-      row.style.display = 'none';
-      const hdr = document.createElement('strong');
-      const txt = document.createElement('div');
-      row.appendChild(hdr);
-      row.appendChild(txt);
-      out.appendChild(row);
-      _chemSlots.push(row);
-    }
-    _chemPoolReady = true;
-  }
-  const slot = _chemSlots[_chemSlotIdx];
+  const slot = document.getElementById('cs-' + _chemSlotIdx);
+  if (!slot) return;
   slot.style.display = 'block';
-  slot.firstChild.style.color = color;
-  slot.firstChild.textContent = title;
-  slot.lastChild.textContent = body;
-  _chemSlotIdx = (_chemSlotIdx + 1) % _CHEM_POOL_CAP;
-  out.scrollTop = slot.offsetTop;
+  slot.firstElementChild.style.color = color;
+  slot.firstElementChild.textContent = title;
+  slot.lastElementChild.textContent = body;
+  _chemSlotIdx = (_chemSlotIdx + 1) % 5;
 }
 
 // موتور حلگر پنگ-رابینسون (Peng-Robinson EOS) برای ضریب تراکم‌پذیری Z
@@ -5553,7 +5530,13 @@ _processChemQuery = function() {
       <button type="button" onclick="_chemQuickFill('خواص آمونیاک')" style="background:#12232e;color:#f472b6;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">بانک خواص مواد</button>
       <button type="button" onclick="_chemQuickFill('تبدیل 10 بار')" style="background:#12232e;color:#fbbf24;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">تبدیل واحدها</button>
     </div>
-    <div id="chem-out" style="height:110px;overflow-y:auto;background:#05080a;border:1px solid #1e2b33;border-radius:6px;padding:8px;font-size:11px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap;">آماده تحلیل مسائل ترمودینامیک، راکتور، انتقال حرارت و پشتیبانی شناختی...</div>
+    <div id="chem-out" style="height:110px;overflow-y:auto;background:#05080a;border:1px solid #1e2b33;border-radius:6px;padding:8px;font-size:11px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap;">
+      <div id="cs-0"><strong style="color:#4be07a;">آماده تحلیل مسائل مهندسی شیمی</strong><div>فرمول یا مسئله خود را وارد کنید...</div></div>
+      <div id="cs-1" style="display:none;margin-top:5px;padding-top:5px;border-top:1px solid #1e2b33;"><strong></strong><div></div></div>
+      <div id="cs-2" style="display:none;margin-top:5px;padding-top:5px;border-top:1px solid #1e2b33;"><strong></strong><div></div></div>
+      <div id="cs-3" style="display:none;margin-top:5px;padding-top:5px;border-top:1px solid #1e2b33;"><strong></strong><div></div></div>
+      <div id="cs-4" style="display:none;margin-top:5px;padding-top:5px;border-top:1px solid #1e2b33;"><strong></strong><div></div></div>
+    </div>
     <div style="display:flex;gap:6px;">
       <input type="text" id="chem-inp" placeholder="مسئله مهندسی شیمی، فرمول یا وضعیت روحی/درسی خود را بنویسید..." style="flex:1;background:#05080a;border:1px solid #3ee;color:#fff;padding:8px;border-radius:6px;font-size:12px;outline:none;">
       <button type="button" id="chem-run" style="background:#4be07a;color:#001;border:0;border-radius:6px;padding:8px 14px;font-weight:bold;cursor:pointer;">تحلیل و حل</button>
