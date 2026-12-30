@@ -64,7 +64,7 @@ html, body.locked { overflow: hidden !important; background: #030507 !important;
 </div>
 
 <header id="hud">
-  <span class="cell"><span class="k">BUILD:</span><span class="v">v9.0-DUAL-ENGINE-3D</span></span>
+  <span class="cell"><span class="k">BUILD:</span><span class="v">v10.0-COGNITIVE-CAD-AI</span></span>
   <span class="cell"><span class="k">SIG:</span><span class="v" id="hSig">idle</span></span>
   <span class="cell"><span class="k">DC:</span><span class="v" id="hDc">–</span></span>
   <span class="cell"><span class="k">KEY:</span><span class="v" id="hKey">–</span></span>
@@ -873,6 +873,7 @@ function _panicWipe() {
     localStorage.removeItem('nx_vault_hash');
     localStorage.removeItem('nx_bio_cred');
     localStorage.removeItem('nx_enc_history');
+    localStorage.removeItem('nx_cog_profile');
     location.reload();
   } catch(e) { location.reload(); }
 }
