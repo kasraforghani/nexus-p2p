@@ -5494,11 +5494,43 @@ _processChemQuery = function() {
   return _prevProcessChem99();
 };
 
+
+// =========================================================================
+// BLOCK 100: Chemical Engineering Unit Converter & Milestone Seal (Zero-GC)
+// =========================================================================
+const _prevProcessChem100 = _processChemQuery;
+_processChemQuery = function() {
+  const inp = document.getElementById('chem-inp');
+  const q = (inp.value || '').trim();
+  if (!q) return;
+
+  if (q.includes('تبدیل') || q.includes('واحد') || q.includes('convert')) {
+    inp.value = '';
+    const _m = q.match(/[-+]?[0-9]*\.?[0-9]+/);
+    const val = _m ? Number(_m[0]) : 1;
+    let resTxt = '';
+
+    if (q.includes('بار') || q.includes('bar') || q.includes('فشار') || q.includes('atm')) {
+      resTxt = `• ${val} bar = ${(val * 100).toFixed(2)} kPa | ${(val * 0.986923).toFixed(4)} atm | ${(val * 14.5038).toFixed(2)} psi | ${(val * 750.062).toFixed(1)} mmHg`;
+    } else if (q.includes('دما') || q.includes('سانتی') || q.includes('کلوین') || q.includes('c')) {
+      resTxt = `• ${val} °C = ${(val + 273.15).toFixed(2)} K | ${((val * 9/5) + 32).toFixed(2)} °F | ${(((val + 273.15) * 9/5)).toFixed(2)} °R`;
+    } else if (q.includes('ویسکوزیته') || q.includes('cp') || q.includes('پواز')) {
+      resTxt = `• ${val} cP = ${(val * 0.001).toFixed(5)} Pa.s (kg/m.s) | ${(val * 0.000672).toFixed(6)} lb/ft.s`;
+    } else {
+      resTxt = `• فشار (${val} bar): ${(val * 100).toFixed(1)} kPa , ${(val * 14.504).toFixed(2)} psi\n• دما (${val} °C): ${(val + 273.15).toFixed(2)} K , ${((val * 1.8) + 32).toFixed(1)} °F\n• انرژی (${val} kJ): ${(val * 0.239006).toFixed(3)} kcal , ${(val * 0.947817).toFixed(3)} BTU`;
+    }
+    _chemAppendLog('📐 مبدل دقیق واحدهای مهندسی شیمی (Block 100)', resTxt, '#fbbf24');
+    return;
+  }
+
+  return _prevProcessChem100();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;box-shadow:0 0 25px rgba(0,0,0,0.85);">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-    <span style="color:#3ee;font-weight:bold;font-size:12px;">⚗️ دستیار سوپر-اینتلیجنس مهندسی شیمی (Block 99 · ThermoChem & Industrial DB)</span>
+    <span style="color:#3ee;font-weight:bold;font-size:12px;">⚗️ دستیار سوپر-اینتلیجنس مهندسی شیمی (Block 100 · SEALED MASTER (Full ChemEng Suite))</span>
     <button type="button" onclick="const b=document.getElementById('chem-body');b.style.display=b.style.display==='none'?'flex':'none';" style="background:#1e2b33;color:#3ee;border:1px solid #3ee;border-radius:4px;padding:2px 8px;font-size:10px;cursor:pointer;">باز / بسته</button>
   </div>
   <div id="chem-body" style="display:flex;flex-direction:column;gap:6px;">
@@ -5512,6 +5544,7 @@ _processChemQuery = function() {
       <button type="button" onclick="_chemQuickFill('موازنه جرم خوراک 100 کسر 0.4 محصول 0.92 پسماند 0.04')" style="background:#12232e;color:#4be07a;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">موازنه جرم برج</button>
       <button type="button" onclick="_chemQuickFill('آنتالپی واکنش متان')" style="background:#12232e;color:#f472b6;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">آنتالپی واکنش</button>
       <button type="button" onclick="_chemQuickFill('خواص آمونیاک')" style="background:#12232e;color:#f472b6;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">بانک خواص مواد</button>
+      <button type="button" onclick="_chemQuickFill('تبدیل 10 بار')" style="background:#12232e;color:#fbbf24;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">تبدیل واحدها</button>
     </div>
     <div id="chem-out" style="height:110px;overflow-y:auto;background:#05080a;border:1px solid #1e2b33;border-radius:6px;padding:8px;font-size:11px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap;">آماده تحلیل مسائل ترمودینامیک، راکتور، انتقال حرارت و پشتیبانی شناختی...</div>
     <div style="display:flex;gap:6px;">
