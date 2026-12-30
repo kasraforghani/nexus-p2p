@@ -5383,70 +5383,23 @@ document.getElementById('chem-inp').onkeydown = (e) => { if (e.key === 'Enter') 
 // BLOCK 98: McCabe-Thiele Distillation Column & Mass Balance (Zero-GC)
 // =========================================================================
 function _solveMcCabeThiele(alpha, zF, xD, xW, R) {
-  const cvs = document.getElementById('mccabe-canvas');
-  if (cvs) cvs.style.display = 'block';
-  const ctx = cvs ? cvs.getContext('2d') : null;
-  const W = 240, H = 150, pad = 18;
-  const plotW = W - 2 * pad, plotH = H - 2 * pad;
-
-  if (ctx) {
-    ctx.clearRect(0, 0, W, H);
-    ctx.strokeStyle = '#1e2b33'; ctx.lineWidth = 1;
-    ctx.strokeRect(pad, pad, plotW, plotH);
-    // خط ۴۵ درجه
-    ctx.beginPath(); ctx.moveTo(pad, H - pad); ctx.lineTo(W - pad, pad); ctx.stroke();
-    // منحنی تعادل y = (alpha * x) / (1 + (alpha - 1) * x)
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    for (let i = 0; i <= 50; i++) {
-      const x = i / 50;
-      const y = (alpha * x) / (1 + (alpha - 1) * x);
-      const px = pad + x * plotW, py = (H - pad) - y * plotH;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-  }
-
-  // محاسبه R_min و نقطه تقاطع خط خوراک (q = 1 مایع اشباع)
   const yF_eq = (alpha * zF) / (1 + (alpha - 1) * zF);
   const R_min = (xD - yF_eq) / (yF_eq - zF);
-  const R_act = Math.max(R, R_min * 1.15);
-
-  // خط عمل بالای برج: y = (R / (R + 1)) * x + xD / (R + 1)
+  const R_act = R > R_min * 1.15 ? R : R_min * 1.15;
   const slopeTop = R_act / (R_act + 1);
   const intTop = xD / (R_act + 1);
-  // تقاطع با خط خوراک x = zF
   const y_int = slopeTop * zF + intTop;
   const slopeBot = (y_int - xW) / (zF - xW);
 
-  if (ctx) {
-    // رسم خطوط عمل بالا و پایین
-    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(pad + xD * plotW, (H - pad) - xD * plotH);
-    ctx.lineTo(pad + zF * plotW, (H - pad) - y_int * plotH);
-    ctx.lineTo(pad + xW * plotW, (H - pad) - xW * plotH);
-    ctx.stroke();
-  }
-
-  // شمارش پله‌های تئوری از xD به سمت xW
   let x_curr = xD, y_curr = xD, stages = 0, feedStage = 1;
-  if (ctx) { ctx.strokeStyle = '#4be07a'; ctx.beginPath(); ctx.moveTo(pad + x_curr * plotW, (H - pad) - y_curr * plotH); }
-
   while (x_curr > xW && stages < 40) {
     stages++;
-    // حرکت افقی به سمت منحنی تعادل: x_next = y / (alpha - (alpha - 1) * y)
     const x_next = y_curr / (alpha - (alpha - 1) * y_curr);
-    if (ctx) ctx.lineTo(pad + x_next * plotW, (H - pad) - y_curr * plotH);
     if (x_next <= zF && feedStage === 1) feedStage = stages;
     x_curr = x_next;
     if (x_curr <= xW) break;
-    // حرکت عمودی به سمت خط عمل
     y_curr = x_curr >= zF ? (slopeTop * x_curr + intTop) : (xW + slopeBot * (x_curr - xW));
-    if (ctx) ctx.lineTo(pad + x_curr * plotW, (H - pad) - y_curr * plotH);
   }
-  if (ctx) ctx.stroke();
-
   return { stages, feedStage, R_min: R_min.toFixed(2), R_act: R_act.toFixed(2) };
 }
 
@@ -5507,7 +5460,6 @@ _processChemQuery = function() {
       <button type="button" onclick="_chemQuickFill('تقطیر فراریت 2.5 خوراک 0.5 تقطیر 0.95 پسماند 0.05 برگشت 1.5')" style="background:#12232e;color:#4be07a;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">برج تقطیر McCabe-Thiele</button>
       <button type="button" onclick="_chemQuickFill('موازنه جرم خوراک 100 کسر 0.4 محصول 0.92 پسماند 0.04')" style="background:#12232e;color:#4be07a;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">موازنه جرم برج</button>
     </div>
-    <canvas id="mccabe-canvas" width="240" height="150" style="display:none;background:#030608;border:1px solid #1e3a4c;border-radius:6px;margin:0 auto;"></canvas>
     <div id="chem-out" style="height:110px;overflow-y:auto;background:#05080a;border:1px solid #1e2b33;border-radius:6px;padding:8px;font-size:11px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap;">آماده تحلیل مسائل ترمودینامیک، راکتور، انتقال حرارت و پشتیبانی شناختی...</div>
     <div style="display:flex;gap:6px;">
       <input type="text" id="chem-inp" placeholder="مسئله مهندسی شیمی، فرمول یا وضعیت روحی/درسی خود را بنویسید..." style="flex:1;background:#05080a;border:1px solid #3ee;color:#fff;padding:8px;border-radius:6px;font-size:12px;outline:none;">
