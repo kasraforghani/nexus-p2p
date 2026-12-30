@@ -5512,12 +5512,12 @@ _processChemQuery = function() {
 
 </script>
 
-<div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;box-shadow:0 0 25px rgba(0,0,0,0.85);">
+<div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
     <span style="color:#3ee;font-weight:bold;font-size:12px;">⚗️ دستیار سوپر-اینتلیجنس مهندسی شیمی (Block 100 · SEALED MASTER (Full ChemEng Suite))</span>
     <button type="button" onclick="const b=document.getElementById('chem-body');b.style.display=b.style.display==='none'?'flex':'none';" style="background:#1e2b33;color:#3ee;border:1px solid #3ee;border-radius:4px;padding:2px 8px;font-size:10px;cursor:pointer;">باز / بسته</button>
   </div>
-  <div id="chem-body" style="display:flex;flex-direction:column;gap:6px;">
+  <div id="chem-body" style="display:none;flex-direction:column;gap:6px;">
     <div style="display:flex;gap:4px;flex-wrap:wrap;">
       <button type="button" onclick="_chemQuickFill('آنتوان آب در 85 درجه')" style="background:#12232e;color:#7dd3fc;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">فشار بخار آنتوان</button>
       <button type="button" onclick="_chemQuickFill('پنگ رابینسون متان در 300 کلوین و 50 بار')" style="background:#12232e;color:#7dd3fc;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">معادله پنگ-رابینسون</button>
