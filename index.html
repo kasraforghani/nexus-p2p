@@ -954,7 +954,7 @@ function _recordCapabilityGap(category, detail) {
 }
 
 // قلاب کردن خودکار محدودیت‌های فعلی سیستم به رادار کمبودها
-html_hook_check = true;
+
 
 // NEXUS v6.0 Autonomous Self-Evolution & Behavioral Telemetry Sensors
 let _disconnectCount = 0;
@@ -1019,7 +1019,7 @@ _attachMeshConnection = function(conn) {
 };
 
 // حسگر ۳: تشخیص تلاش کاربر برای ارسال پیام خیلی طولانی (بیش از ۱۲۰ کاراکتر)
-el('chat-input').addEventListener('input', function() {
+if (el('chat-input')) el('chat-input').addEventListener('input', function() {
   if (this.value.length >= 118) {
     _triggerAutoEvolution(
       'LONG_TEXT_CHUNKING',
@@ -1146,6 +1146,17 @@ if (!localStorage.getItem('nx_bio_cred')) {
 </script>
 <script>
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navigator.serviceWorker.register("./sw.js?v=5"); }
+
+// تضمین ۱۰۰٪ عملکرد دکمه‌های اثر انگشت و پین‌کد پشتیبان
+window.addEventListener('DOMContentLoaded', () => {
+  const bioBtn = document.getElementById('vault-bio-btn');
+  const pinBtn = document.getElementById('vault-unlock');
+  const pinInp = document.getElementById('vault-pin');
+  if (bioBtn) bioBtn.onclick = _handleBiometric;
+  if (pinBtn) pinBtn.onclick = _attemptUnlock;
+  if (pinInp) pinInp.onkeydown = (e) => { if (e.key === 'Enter') _attemptUnlock(); };
+});
+
 </script>
 
 <div id="gap-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(6px);z-index:9998;align-items:center;justify-content:center;padding:16px;">
