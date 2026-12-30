@@ -5354,7 +5354,37 @@ function _processChemQuery() {
     const cap_mbps = B_mhz * Math.log2(1 + snr_lin);
     return _chemAppendLog('📡 مهندسی مخابرات و نظریه اطلاعات (قضیه شانون-هارتلی)', `پهنای باند=${B_mhz}MHz | SNR=${snr_db}dB → حداکثر ظرفیت کانال C = ${cap_mbps.toFixed(2)} Mbps`);
   }
-  _chemAppendLog('🧠 هسته جامع علوم و مهندسی (Blocks 97-105)', 'آماده محاسبات ترمودینامیک، راکتور، تقطیر، نسبیت، کوانتوم، الکتروشیمی، نانو و آمار.');
+  // ۵. علوم طبیعی، زیست‌جانوری، علوم مصنوعی و علوم صنعتی (Block 106)
+  if (q.includes('جانور') || q.includes('اکوسیستم') || q.includes('ژنتیک') || q.includes('طبیعی')) {
+    if (q.includes('ژنتیک') || q.includes('هاردی')) {
+      const p = n[0] && n[0] < 1 ? n[0] : 0.7, q_al = 1 - p;
+      return _chemAppendLog('🧬 ژنتیک جمعیت (تعادل هاردی-واینبرگ)', `فراوانی الل p=${p.toFixed(2)}, q=${q_al.toFixed(2)} → ژنوتیپ‌ها: AA=${(p*p*100).toFixed(1)}% | Aa=${(2*p*q_al*100).toFixed(1)}% | aa=${(q_al*q_al*100).toFixed(1)}%`, '#38bdf8');
+    }
+    const mass = n[0] || 70, N0 = n[1] || 100, K = n[2] || 1000, r = n[3] || 0.25;
+    const bmr_kcal = 70 * Math.pow(mass, 0.75); // قانون کلایبر در جانورشناسی
+    const dN_dt = r * N0 * (1 - N0 / K);         // رشد لجستیک جمعیت
+    return _chemAppendLog('🐾 علوم طبیعی، جانورشناسی و بوم‌شناسی', `قانون کلایبر (جرم ${mass}kg): متابولیسم پایه=${bmr_kcal.toFixed(1)} kcal/day | نرخ رشد لجستیک جمعیت (dN/dt)=${dN_dt.toFixed(2)} فرد/واحد زمان`, '#38bdf8');
+  }
+  if (q.includes('مصنوعی') || q.includes('نورون') || q.includes('سیگموئید') || q.includes('سایبرنتیک')) {
+    const w = n[0] ?? 0.8, x = n[1] ?? 1.5, b = n[2] ?? -0.2;
+    const z = (w * x) + b;
+    const sig = 1 / (1 + Math.exp(-z));
+    const relu = Math.max(0, z);
+    const tanh = Math.tanh(z);
+    return _chemAppendLog('🤖 علوم مصنوعی، شبکه‌های عصبی و سایبرنتیک', `مجموع وزنی z=${z.toFixed(3)} → فعال‌سازی Sigmoid=${sig.toFixed(4)} | ReLU=${relu.toFixed(4)} | Tanh=${tanh.toFixed(4)}`, '#c084fc');
+  }
+  if (q.includes('صنعتی') || q.includes('سیگما') || q.includes('تولید') || q.includes('بهره‌وری')) {
+    if (q.includes('سر‌به‌سر') || q.includes('سربه سر')) {
+      const fixed = n[0] || 50000, price = n[1] || 120, varCost = n[2] || 70;
+      const bep = fixed / Math.max(1, price - varCost);
+      return _chemAppendLog('🏭 علوم صنعتی و اقتصاد تولید', `نقطه سر‌به‌سر (BEP) = ${Math.ceil(bep)} واحد محصول`, '#fbbf24');
+    }
+    const usl = n[0] || 10.5, lsl = n[1] || 9.5, mean = n[2] || 10.0, sd = n[3] || 0.12;
+    const cpk = Math.min((usl - mean) / (3 * sd), (mean - lsl) / (3 * sd));
+    const sigmaLvl = cpk * 3;
+    return _chemAppendLog('📊 علوم صنعتی و کنترل کیفیت شش‌سیگما (Six Sigma)', `شاخص قابلیت فرآیند Cpk = ${cpk.toFixed(3)} | سطح سیگما = ${sigmaLvl.toFixed(2)}σ (${cpk >= 1.33 ? 'تحت کنترل آماری ✓' : 'نیازمند کالیبراسیون ⚠'})`, '#fbbf24');
+  }
+  _chemAppendLog('🧠 هسته جامع علوم و مهندسی (Blocks 97-106)', 'آماده محاسبات ترمودینامیک، راکتور، تقطیر، نسبیت، کوانتوم، الکتروشیمی، نانو و آمار.');
 }
 
 document.getElementById('chem-run').onclick = _processChemQuery;
