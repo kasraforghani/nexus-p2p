@@ -60,7 +60,7 @@ body{background:radial-gradient(circle at top,#0f172a,#06090e);color:var(--fg);f
 </div>
 
 <header id="hud">
-  <span class="cell"><span class="k">BUILD:</span><span class="v">v5.2-SELF-EVOLVING</span></span>
+  <span class="cell"><span class="k">BUILD:</span><span class="v">v6.0-AUTONOMOUS-EVOLUTION</span></span>
   <span class="cell"><span class="k">SIG:</span><span class="v" id="hSig">idle</span></span>
   <span class="cell"><span class="k">DC:</span><span class="v" id="hDc">–</span></span>
   <span class="cell"><span class="k">KEY:</span><span class="v" id="hKey">–</span></span>
@@ -100,7 +100,7 @@ body{background:radial-gradient(circle at top,#0f172a,#06090e);color:var(--fg);f
   <div id="chat-input-row">
     <input type="text" id="chat-input" placeholder="پیام محرمانه..." maxlength="120" autocomplete="off">
     <button id="chat-send">➤ ارسال</button>
-    <input type="file" id="nexus_file_input" style="display:none;" onchange="transmitSovereignFile(this.files); this.value='';">
+    <input type="file" id="nexus_file_input" multiple style="display:none;" onchange="transmitSovereignFile(this.files); this.value='';">
     <button onclick="document.getElementById('nexus_file_input').click()" style="background:#2eb85c;color:#fff;border:0;border-radius:4px;padding:8px 14px;cursor:pointer;font-weight:700;font-family:inherit;">📎 File</button>
     <button id="b-voice-note" onclick="_toggleVoiceNote()" style="background:#d69e2e;color:#000;border:0;border-radius:4px;padding:8px 12px;cursor:pointer;font-weight:700;font-family:inherit;">🎤</button>
   </div>
@@ -955,6 +955,80 @@ function _recordCapabilityGap(category, detail) {
 
 // قلاب کردن خودکار محدودیت‌های فعلی سیستم به رادار کمبودها
 html_hook_check = true;
+
+// NEXUS v6.0 Autonomous Self-Evolution & Behavioral Telemetry Sensors
+let _disconnectCount = 0;
+
+function _triggerAutoEvolution(gapCode, humanDesc, architectPrompt) {
+  _recordCapabilityGap(gapCode, humanDesc);
+  const toast = el('evo-toast');
+  const msgEl = el('evo-toast-msg');
+  const btnEl = el('evo-toast-btn');
+  if (!toast || !msgEl || !btnEl) return;
+
+  msgEl.textContent = humanDesc;
+  toast.style.display = 'flex';
+
+  btnEl.onclick = async () => {
+    const fullPayload = [
+      '🤖 [NEXUS AUTO-EVOLUTION TICKET]',
+      '• Gap Code: ' + gapCode,
+      '• Detected Need: ' + humanDesc,
+      '• System Build: ' + (document.querySelector('#hud .v')?.textContent || 'v6.0'),
+      '• Architect Action Required: ' + architectPrompt
+    ].join('\n');
+
+    try {
+      await navigator.clipboard.writeText(fullPayload);
+      log('[AutoEvo] ✓ دستور ساخت قابلیت جدید در کلیپ‌بورد کپی شد! در چت پیست کنید.');
+      toast.style.display = 'none';
+    } catch (e) {
+      prompt('این دستور را کپی کرده و به معمار ارشد بدهید:', fullPayload);
+    }
+  };
+}
+
+// حسگر ۱: تشخیص انتخاب چند فایل هم‌زمان توسط کاربر
+const _origTransmitFile = transmitSovereignFile;
+transmitSovereignFile = async function(fileList) {
+  if (fileList && fileList.length > 1) {
+    _triggerAutoEvolution(
+      'MULTI_FILE_QUEUE',
+      `کاربر تلاش کرد ${fileList.length} فایل را هم‌زمان ارسال کند (صف ارسال چندتایی وجود ندارد).`,
+      'Write a Python patch to upgrade transmitSovereignFile to support a sequential Multi-File Queue with total progress bar.'
+    );
+  }
+  return _origTransmitFile(fileList);
+};
+
+// حسگر ۲: تشخیص ناپایداری شبکه یا قطع مکرر اتصال
+const _origAttachMesh = _attachMeshConnection;
+_attachMeshConnection = function(conn) {
+  _origAttachMesh(conn);
+  conn.on('close', () => {
+    _disconnectCount++;
+    if (_disconnectCount >= 3) {
+      _triggerAutoEvolution(
+        'UNSTABLE_NETWORK_RELAY',
+        'اتصال P2P بیش از ۳ بار قطع شد (نیاز به بهینه‌سازی بافر و سرور رله TURN پشتیبان).',
+        'Write a Python patch to add resilient reconnection backoff and custom TURN relay configuration to PEER_CONFIG.'
+      );
+      _disconnectCount = 0;
+    }
+  });
+};
+
+// حسگر ۳: تشخیص تلاش کاربر برای ارسال پیام خیلی طولانی (بیش از ۱۲۰ کاراکتر)
+el('chat-input').addEventListener('input', function() {
+  if (this.value.length >= 118) {
+    _triggerAutoEvolution(
+      'LONG_TEXT_CHUNKING',
+      'کاربر به سقف محدودیت ۱۲۰ کاراکتر پیام رسید (نیاز به ارسال پیام‌های متنی طولانی).',
+      'Write a Python patch to split long text messages (>120 chars) into multi-frame 296B packets automatically.'
+    );
+  }
+});
+
 function _openGapModal() {
   const listEl = el('gap-auto-list');
   listEl.textContent = window._detectedGaps.length
@@ -1085,6 +1159,14 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navi
       <button onclick="el('gap-modal').style.display='none'" style="background:#334155;color:#fff;border:0;padding:10px 14px;border-radius:6px;cursor:pointer;">بستن</button>
     </div>
   </div>
+</div>
+
+<div id="evo-toast" style="display:none;position:fixed;bottom:70px;left:10px;right:10px;background:rgba(15,23,42,0.95);border:1px solid #f59e0b;border-radius:10px;padding:10px 12px;z-index:9997;box-shadow:0 8px 25px rgba(0,0,0,0.6);align-items:center;justify-content:space-between;gap:8px;">
+  <div style="font-size:11px;color:#fef3c7;flex:1;">
+    <strong style="color:#fbbf24;">🤖 تشخیص هوشمند کمبود:</strong> <span id="evo-toast-msg"></span>
+  </div>
+  <button id="evo-toast-btn" style="background:#10b981;color:#022c22;border:0;padding:6px 10px;border-radius:6px;font-weight:bold;font-size:11px;cursor:pointer;white-space:nowrap;">📋 ساخت پچ</button>
+  <button onclick="el('evo-toast').style.display='none'" style="background:transparent;color:#94a3b8;border:0;font-size:14px;cursor:pointer;">✕</button>
 </div>
 </body>
 </html>
