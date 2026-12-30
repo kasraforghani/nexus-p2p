@@ -1020,5 +1020,8 @@ if (!localStorage.getItem('nx_bio_cred')) {
 
 
 </script>
+<script>
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navigator.serviceWorker.register("./sw.js?v=5"); }
+</script>
 </body>
 </html>
