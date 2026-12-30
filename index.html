@@ -60,12 +60,13 @@ body{background:radial-gradient(circle at top,#0f172a,#06090e);color:var(--fg);f
 </div>
 
 <header id="hud">
-  <span class="cell"><span class="k">BUILD:</span><span class="v">v5.0-AUTONOMOUS-APEX</span></span>
+  <span class="cell"><span class="k">BUILD:</span><span class="v">v5.2-SELF-EVOLVING</span></span>
   <span class="cell"><span class="k">SIG:</span><span class="v" id="hSig">idle</span></span>
   <span class="cell"><span class="k">DC:</span><span class="v" id="hDc">–</span></span>
   <span class="cell"><span class="k">KEY:</span><span class="v" id="hKey">–</span></span>
   <span class="cell"><span class="k">TX:</span><span class="v" id="hTx">0</span></span>
   <span class="cell"><span class="k">RX:</span><span class="v" id="hRx">0</span></span>
+<button onclick="_openGapModal()" title="گزارش کمبود یا درخواست قابلیت جدید" style="background:#f59e0b;color:#000;border:0;border-radius:3px;padding:2px 6px;font-weight:bold;cursor:pointer;">💡 ارتقا</button>
 <button onclick="_panicWipe()" title="پاکسازی اضطراری حافظه" style="background:#ff5a5a;color:#000;border:0;border-radius:3px;padding:2px 6px;font-weight:bold;cursor:pointer;">☢️</button>
 </header>
 
@@ -337,7 +338,7 @@ async function transmitSovereignFile(fileList) {
     logChat('دسترسی ندارید: ابتدا وصل شوید', 'sys'); return;
   }
   if (file.size === 0 || file.size > FILE_MAX_BYTES) {
-    logChat('حجم فایل نامعتبر (حداکثر ۵۰MB)', 'sys'); return;
+    logChat('حجم فایل نامعتبر (حداکثر ۵۰MB)', 'sys'); _recordCapabilityGap('FILE_SIZE_LIMIT', 'User tried sending file > 50MB: ' + file.name); return;
   }
   const buf = new Uint8Array(await new Promise((resolve, reject) => {
     const fr = new FileReader();
@@ -689,7 +690,7 @@ async function startAutonomousMesh() {
 
   let slot = 1;
   function tryClaimSlot() {
-    if (slot > MAX_SLOTS) { _autoTimer = setTimeout(startAutonomousMesh, 5000); return; }
+    if (slot > MAX_SLOTS) { _recordCapabilityGap('MESH_CAPACITY_FULL', 'Room exceeded 5 concurrent peers'); _autoTimer = setTimeout(startAutonomousMesh, 5000); return; }
     const myId = `nx3-${baseHash}-s${slot}`;
     const peer = new Peer(myId, PEER_CONFIG);
     window._nxPeer = peer;
@@ -938,6 +939,55 @@ function _resetIdleWatchdog() {
 
 ['click', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, _resetIdleWatchdog, { passive: true }));
 
+
+// NEXUS v5.2 Capability Gap Radar & Self-Evolution Telemetry
+window._detectedGaps = JSON.parse(localStorage.getItem('nx_detected_gaps') || '[]');
+
+function _recordCapabilityGap(category, detail) {
+  const entry = `[${new Date().toLocaleTimeString()}] [${category}] ${detail}`;
+  if (!window._detectedGaps.includes(entry)) {
+    window._detectedGaps.push(entry);
+    if (window._detectedGaps.length > 25) window._detectedGaps.shift();
+    localStorage.setItem('nx_detected_gaps', JSON.stringify(window._detectedGaps));
+    log('[GapRadar] Logged missing capability: ' + category);
+  }
+}
+
+// قلاب کردن خودکار محدودیت‌های فعلی سیستم به رادار کمبودها
+html_hook_check = true;
+function _openGapModal() {
+  const listEl = el('gap-auto-list');
+  listEl.textContent = window._detectedGaps.length
+    ? 'کمبودهای شناسایی‌شده خودکار:\n' + window._detectedGaps.join('\n')
+    : 'هنوز محدودیت خودکاری ثبت نشده است.';
+  el('gap-modal').style.display = 'flex';
+}
+
+async function _exportGapBlueprint() {
+  const userNeed = el('gap-user-input').value.trim();
+  if (userNeed) _recordCapabilityGap('USER_REQUEST', userNeed);
+
+  const blueprint = [
+    '=== 🛠️ NEXUS CAPABILITY GAP REPORT ===',
+    '• Build: ' + (document.querySelector('#hud .v')?.textContent || 'v5.2'),
+    '• Device/UA: ' + navigator.userAgent.slice(0, 65),
+    '• Active Peers: ' + (typeof _meshPeers !== 'undefined' ? _meshPeers.size : 0),
+    '• User Requested Feature: ' + (userNeed || 'None specified'),
+    '• Auto-Detected Limitations (' + window._detectedGaps.length + '):',
+    ...(window._detectedGaps.length ? window._detectedGaps.map(g => '  - ' + g) : ['  - None']),
+    '========================================'
+  ].join('\n');
+
+  try {
+    await navigator.clipboard.writeText(blueprint);
+    log('[GapRadar] ✓ گزارش مهندسی در کلیپ‌بورد کپی شد! در چت پیست کنید.');
+    el('gap-user-input').value = '';
+    el('gap-modal').style.display = 'none';
+  } catch (e) {
+    prompt('گزارش زیر را کپی کنید و برای معمار ارشد بفرستید:', blueprint);
+  }
+}
+
 async function _autoSelfTest() {
   const checks = [
     typeof Peer !== 'undefined',
@@ -1023,5 +1073,18 @@ if (!localStorage.getItem('nx_bio_cred')) {
 <script>
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navigator.serviceWorker.register("./sw.js?v=5"); }
 </script>
+
+<div id="gap-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(6px);z-index:9998;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#0f172a;border:1px solid #f59e0b;border-radius:12px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;text-align:right;">
+    <div style="color:#fbbf24;font-weight:bold;font-size:14px;">💡 سیستم تکامل خودکار NEXUS</div>
+    <div style="color:#cbd5e1;font-size:11px;">چه قابلیتی کم بود یا چه عملیاتی انجام نشد؟ بنویسید تا بسته مهندسی برای ساخت کد آن تولید شود:</div>
+    <input type="text" id="gap-user-input" placeholder="مثلاً: اشتراک صفحه نمایش، ارسال پوشه، پیام زمان‌دار..." style="background:#06090e;border:1px solid #334155;color:#fff;padding:10px;border-radius:6px;font-size:12px;">
+    <div id="gap-auto-list" style="background:#06090e;border:1px solid #1e293b;border-radius:6px;padding:8px;font-size:10px;color:#94a3b8;max-height:90px;overflow:auto;direction:ltr;text-align:left;"></div>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button onclick="_exportGapBlueprint()" style="flex:1;background:#10b981;color:#022c22;border:0;padding:10px;border-radius:6px;font-weight:bold;cursor:pointer;">📋 کپی گزارش برای معمار</button>
+      <button onclick="el('gap-modal').style.display='none'" style="background:#334155;color:#fff;border:0;padding:10px 14px;border-radius:6px;cursor:pointer;">بستن</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
