@@ -1,4 +1,4 @@
-const CACHE_VER = 'nexus-v100-cognitive-cad';
+const CACHE_VER = 'nexus-v110-organism';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_VER).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
