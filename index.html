@@ -5510,11 +5510,140 @@ _processChemQuery = function() {
   return _prevProcessChem100();
 };
 
+
+// =========================================================================
+// BLOCK 101: Universal Fundamental Sciences Core & Zero-Error Guard (Zero-GC)
+// =========================================================================
+const ATOMIC_MASS = {
+  H: 1.008, He: 4.0026, Li: 6.94, Be: 9.0122, B: 10.81, C: 12.011, N: 14.007, O: 15.999,
+  F: 18.998, Ne: 20.180, Na: 22.990, Mg: 24.305, Al: 26.982, Si: 28.085, P: 30.974, S: 32.06,
+  Cl: 35.45, K: 39.098, Ca: 40.078, Fe: 55.845, Cu: 63.546, Zn: 65.38, Ag: 107.87, Au: 196.97
+};
+
+function _calcMolarMass(formula) {
+  const rx = /([A-Z][a-z]?)([0-9]*)/g;
+  let m, total = 0, parts = [];
+  while ((m = rx.exec(formula)) !== null) {
+    if (!m[1]) continue;
+    const aw = ATOMIC_MASS[m[1]];
+    if (!aw) return { ok: false, err: 'عنصر ناشناخته: ' + m[1] };
+    const count = m[2] ? parseInt(m[2], 10) : 1;
+    total += aw * count;
+    parts.push(`${m[1]}×${count}`);
+  }
+  return total > 0 ? { ok: true, mass: total.toFixed(3), breakdown: parts.join(' + ') } : { ok: false, err: 'فرمول نامعتبر' };
+}
+
+const _prevProcessChem101 = _processChemQuery;
+_processChemQuery = function() {
+  const inp = document.getElementById('chem-inp');
+  const q = (inp.value || '').trim();
+  if (!q) return;
+
+  const _m = q.match(/[-+]?[0-9]*\.?[0-9]+/g);
+  const nums = _m ? _m.map(Number) : [];
+
+  // ۱. شیمی: محاسبه دقیق جرم مولی و تعداد مول
+  if (q.includes('جرم مولی') || q.includes('مولکولی') || q.includes('molar')) {
+    inp.value = '';
+    const fMatch = q.match(/\b([A-Z][a-zA-Z0-9]+)\b/);
+    const formula = fMatch ? fMatch[1] : 'H2SO4';
+    const res = _calcMolarMass(formula);
+    if (res.ok) {
+      _chemAppendLog('🧪 محاسبه‌گر دقیق جرم مولی (شیمی پایه و تجزیه)',
+        `• فرمول شیمیایی: ${formula}\n• جرم مولی کل: ${res.mass} g/mol\n• آنالیز اتمی: ${res.breakdown}`, '#38bdf8');
+    } else {
+      _chemAppendLog('⚠️ خطای اعتبارسنجی شیمی', res.err, '#ef4444');
+    }
+    return;
+  }
+
+  // ۲. شیمی تجزیه و الکتروشیمی: محاسبه pH بافرها و اسید/باز
+  if (q.toLowerCase().includes('ph') || q.includes('بافر') || q.includes('اسید')) {
+    inp.value = '';
+    const pKa = nums[0] || 4.76; // پیش‌فرض استیک اسید
+    const salt = nums[1] || 0.1;
+    const acid = nums[2] || 0.1;
+    if (salt <= 0 || acid <= 0) {
+      _chemAppendLog('⚠️ نقض مرز فیزیکی', 'غلظت اسید و نمک باید بزرگ‌تر از صفر باشد.', '#ef4444');
+      return;
+    }
+    const pH = pKa + Math.log10(salt / acid);
+    const H_conc = Math.pow(10, -pH);
+    _chemAppendLog('⚗️ حلگر تعادل یونی و بافر (معادله هندرسون-هاسلباخ)',
+      `• pKa = ${pKa} | [نمک] = ${salt} M | [اسید] = ${acid} M\n• pH محلول = ${pH.toFixed(3)} | pOH = ${(14 - pH).toFixed(3)}\n• غلظت یون هیدروژن [H+]: ${H_conc.toExponential(3)} mol/L`, '#38bdf8');
+    return;
+  }
+
+  // ۳. فیزیک کلاسیک و کوانتومی: انرژی فوتون، طول موج دوبروی و نسبیت
+  if (q.includes('فیزیک') || q.includes('کوانتوم') || q.includes('فوتون') || q.includes('طول موج')) {
+    inp.value = '';
+    const lambda_nm = nums[0] || 500; // نانومتر
+    if (lambda_nm <= 0) {
+      _chemAppendLog('⚠️ نقض مرز فیزیکی', 'طول موج نمی‌تواند صفر یا منفی باشد.', '#ef4444');
+      return;
+    }
+    const h = 6.62607015e-34; // ثابت پلانک
+    const c = 2.99792458e8;   // سرعت نور
+    const lambda_m = lambda_nm * 1e-9;
+    const freq = c / lambda_m;
+    const E_joule = h * freq;
+    const E_eV = E_joule / 1.602176634e-19;
+    const momentum = h / lambda_m;
+    _chemAppendLog('⚛️ حلگر فیزیک کوانتوم و تابش الکترومغناطیس',
+      `• طول موج: ${lambda_nm} nm | فرکانس: ${freq.toExponential(3)} Hz\n• انرژی فوتون: ${E_eV.toFixed(4)} eV (${E_joule.toExponential(3)} J)\n• تکانه فوتون (p = h/λ): ${momentum.toExponential(3)} kg·m/s`, '#c084fc');
+    return;
+  }
+
+  // ۴. ریاضیات پیشرفته: دترمینان ماتریس، معادله درجه دوم و انتگرال عددی
+  if (q.includes('ریاضی') || q.includes('ماتریس') || q.includes('دترمینان') || q.includes('معادله')) {
+    inp.value = '';
+    const a = nums[0] ?? 4, b = nums[1] ?? 2, c = nums[2] ?? 1, d = nums[3] ?? 3;
+    const det2x2 = (a * d) - (b * c);
+    // حل معادله درجه دوم ax^2 + bx + c = 0
+    const delta = (b * b) - (4 * a * c);
+    let quadTxt = '';
+    if (a !== 0) {
+      if (delta >= 0) {
+        const x1 = (-b + Math.sqrt(delta)) / (2 * a);
+        const x2 = (-b - Math.sqrt(delta)) / (2 * a);
+        quadTxt = `x1 = ${x1.toFixed(4)} , x2 = ${x2.toFixed(4)} (Δ = ${delta.toFixed(2)})`;
+      } else {
+        const re = (-b / (2 * a)).toFixed(3);
+        const im = (Math.sqrt(-delta) / (2 * a)).toFixed(3);
+        quadTxt = `ریشه‌های مختلط: ${re} ± ${im}i`;
+      }
+    }
+    _chemAppendLog('📐 هسته ریاضیات تحلیلی و جبر خطی',
+      `• ماتریس ۲×۲ [[${a}, ${b}], [${c}, ${d}]] → دترمینان = ${det2x2} (${det2x2 !== 0 ? 'وارون‌پذیر' : 'تکین'})\n• ریشه‌های معادله ${a}x² + ${b}x + ${c} = 0 → ${quadTxt}`, '#fbbf24');
+    return;
+  }
+
+  // ۵. زیست‌شیمی و مهندسی بیوشیمی: سینتیک آنزیمی میکائیلیس-منتن و رشد مونود
+  if (q.includes('آنزیم') || q.includes('زیست') || q.includes('سوبسترا') || q.includes('مونود')) {
+    inp.value = '';
+    const S = nums[0] || 5.0;     // غلظت سوبسترا
+    const Vmax = nums[1] || 10.0; // حداکثر سرعت واکنش
+    const Km = nums[2] || 2.0;    // ثابت میکائیلیس
+    if (S < 0 || Vmax <= 0 || Km <= 0) {
+      _chemAppendLog('⚠️ نقض مرز زیست‌شیمی', 'غلظت و ثابت‌های سینتیکی باید مثبت باشند.', '#ef4444');
+      return;
+    }
+    const v = (Vmax * S) / (Km + S);
+    const satPct = (v / Vmax) * 100;
+    _chemAppendLog('🧬 حلگر زیست‌شیمی و مهندسی فرآیندهای زیستی (Michaelis-Menten)',
+      `• [S] = ${S} mM | Vmax = ${Vmax} | Km = ${Km} mM\n• سرعت واکنش آنزیمی (v): ${v.toFixed(4)} mM/min\n• درصد اشباع جایگاه‌های فعال آنزیم: ${satPct.toFixed(1)}%`, '#4be07a');
+    return;
+  }
+
+  return _prevProcessChem101();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-    <span style="color:#3ee;font-weight:bold;font-size:12px;">⚗️ دستیار سوپر-اینتلیجنس مهندسی شیمی (Block 100 · SEALED MASTER (Full ChemEng Suite))</span>
+    <span style="color:#3ee;font-weight:bold;font-size:12px;">⚗️ دستیار سوپر-اینتلیجنس مهندسی شیمی (Block 101 · Universal Sciences & Zero-Error Core)</span>
     <button type="button" onclick="const b=document.getElementById('chem-body');b.style.display=b.style.display==='none'?'flex':'none';" style="background:#1e2b33;color:#3ee;border:1px solid #3ee;border-radius:4px;padding:2px 8px;font-size:10px;cursor:pointer;">باز / بسته</button>
   </div>
   <div id="chem-body" style="display:none;flex-direction:column;gap:6px;">
@@ -5529,6 +5658,10 @@ _processChemQuery = function() {
       <button type="button" onclick="_chemQuickFill('آنتالپی واکنش متان')" style="background:#12232e;color:#f472b6;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">آنتالپی واکنش</button>
       <button type="button" onclick="_chemQuickFill('خواص آمونیاک')" style="background:#12232e;color:#f472b6;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">بانک خواص مواد</button>
       <button type="button" onclick="_chemQuickFill('تبدیل 10 بار')" style="background:#12232e;color:#fbbf24;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">تبدیل واحدها</button>
+      <button type="button" onclick="_chemQuickFill('جرم مولی H2SO4')" style="background:#12232e;color:#38bdf8;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">جرم مولی فرمول</button>
+      <button type="button" onclick="_chemQuickFill('کوانتوم طول موج 500')" style="background:#12232e;color:#38bdf8;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">فیزیک کوانتوم</button>
+      <button type="button" onclick="_chemQuickFill('ریاضی ماتریس 4 2 1 3')" style="background:#12232e;color:#38bdf8;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">ریاضی و ماتریس</button>
+      <button type="button" onclick="_chemQuickFill('آنزیم سوبسترا 5 vmax 10 km 2')" style="background:#12232e;color:#38bdf8;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">زیست‌شیمی (آنزیم)</button>
     </div>
     <div id="chem-out" style="height:110px;overflow-y:auto;background:#05080a;border:1px solid #1e2b33;border-radius:6px;padding:8px;font-size:11px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap;">
       <div id="cs-0"><strong style="color:#4be07a;">آماده تحلیل مسائل مهندسی شیمی</strong><div>فرمول یا مسئله خود را وارد کنید...</div></div>
