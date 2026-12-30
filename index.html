@@ -64,7 +64,7 @@ html, body.locked { overflow: hidden !important; background: #030507 !important;
 </div>
 
 <header id="hud">
-  <span class="cell"><span class="k">BUILD:</span><span class="v">v7.0-SOVEREIGN-SUPER-AI</span></span>
+  <span class="cell"><span class="k">BUILD:</span><span class="v">v7.5-HYPER-SCALE-UNLIMITED</span></span>
   <span class="cell"><span class="k">SIG:</span><span class="v" id="hSig">idle</span></span>
   <span class="cell"><span class="k">DC:</span><span class="v" id="hDc">–</span></span>
   <span class="cell"><span class="k">KEY:</span><span class="v" id="hKey">–</span></span>
@@ -303,7 +303,7 @@ async function sendSovereignChatMessage(text) {
 
 // PHASE 12 FILE TRANSFER
 const FILE_CHUNK_PAYLOAD = 250;
-const FILE_MAX_BYTES     = 52428800;
+const FILE_MAX_BYTES     = Number.MAX_SAFE_INTEGER;
 const _incomingFiles     = new Map();
 let   _nextOutgoingFileId = 1;
 
@@ -342,22 +342,18 @@ async function transmitSovereignFile(fileList) {
   if (!_sessionKey || !_dataChannel || _dcState !== 'open') {
     logChat('دسترسی ندارید: ابتدا وصل شوید', 'sys'); return;
   }
-  if (file.size === 0 || file.size > FILE_MAX_BYTES) {
-    logChat('حجم فایل نامعتبر (حداکثر ۵۰MB)', 'sys'); _recordCapabilityGap('FILE_SIZE_LIMIT', 'User tried sending file > 50MB: ' + file.name); return;
+  if (file.size === 0) {
+    logChat('فایل خالی است', 'sys'); return;
   }
-  const buf = new Uint8Array(await new Promise((resolve, reject) => {
-    const fr = new FileReader();
-    fr.onload  = () => resolve(fr.result);
-    fr.onerror = () => reject(fr.error);
-    fr.readAsArrayBuffer(file);
-  }));
+
   const fileId      = _allocFileId();
-  const totalChunks = Math.ceil(buf.length / FILE_CHUNK_PAYLOAD);
-  
+  const totalChunks = Math.ceil(file.size / FILE_CHUNK_PAYLOAD);
+  const MACRO_BLOCK = 1024 * 1024; // خواندن بلوک‌های ۱ مگابایتی از دیسک برای جلوگیری از پر شدن رم گوشی
+
   const metaJson = JSON.stringify({
     n: file.name.slice(0, 80),
     t: (file.type || 'application/octet-stream').slice(0, 50),
-    s: buf.length, c: totalChunks, i: fileId
+    s: file.size, c: totalChunks, i: fileId
   });
   const metaBytes = new TextEncoder().encode(metaJson);
   const metaPlain = new Uint8Array(256);
@@ -366,36 +362,44 @@ async function transmitSovereignFile(fileList) {
   metaPlain.set(metaBytes, 2);
 
   sendFrameSafe(await _encryptFrame(NF_FILE_META | NF_ENCRYPTED, metaPlain));
-  logChat(`⇪ ارسال: ${file.name} (${file.size}B · ${totalChunks} قطعه)`, 'sys');
+  const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+  logChat(`⇪ استریم پرسرعت: ${file.name} (${sizeMB} MB · ${totalChunks} قطعه)`, 'sys');
 
-  for (let i = 0; i < totalChunks; i++) {
-    const offset = i * FILE_CHUNK_PAYLOAD;
-    const len    = Math.min(FILE_CHUNK_PAYLOAD, buf.length - offset);
+  let globalChunkIdx = 0;
+  for (let blockStart = 0; blockStart < file.size; blockStart += MACRO_BLOCK) {
+    const blockEnd = Math.min(file.size, blockStart + MACRO_BLOCK);
+    // خواندن مستقیم فقط ۱ مگابایت از فایل روی حافظه گوشی
+    const sliceBuf = new Uint8Array(await file.slice(blockStart, blockEnd).arrayBuffer());
 
-    const plain = new Uint8Array(256);
-    plain[0] = fileId;
-    plain[1] = i & 0xFF;
-    plain[2] = (i >> 8) & 0xFF;
-    plain[3] = totalChunks & 0xFF;
-    plain[4] = (totalChunks >> 8) & 0xFF;
-    plain[5] = len;
-    plain.set(buf.subarray(offset, offset + len), 6);
+    for (let offset = 0; offset < sliceBuf.length; offset += FILE_CHUNK_PAYLOAD) {
+      const len = Math.min(FILE_CHUNK_PAYLOAD, sliceBuf.length - offset);
+      const plain = new Uint8Array(256);
+      plain[0] = fileId;
+      plain[1] = globalChunkIdx & 0xFF;
+      plain[2] = (globalChunkIdx >> 8) & 0xFF;
+      plain[3] = totalChunks & 0xFF;
+      plain[4] = (totalChunks >> 8) & 0xFF;
+      plain[5] = len;
+      plain.set(sliceBuf.subarray(offset, offset + len), 6);
 
-    sendFrameSafe(await _encryptFrame(NF_FILE | NF_ENCRYPTED, plain));
-    _txCount++;
+      sendFrameSafe(await _encryptFrame(NF_FILE | NF_ENCRYPTED, plain));
+      _txCount++;
+      globalChunkIdx++;
 
-    if ((i & 31) === 0) {
-      const dc = _dataChannel.dataChannel;
-      if (dc && dc.bufferedAmount > 128 * 1024) {
-        await new Promise(r => setTimeout(r, 20));
-      } else if (i) {
-        await new Promise(r => setTimeout(r, 2));
+      // کنترل جریان توربو (Adaptive Backpressure)
+      if ((globalChunkIdx & 63) === 0) {
+        const dc = _dataChannel.dataChannel;
+        if (dc && dc.bufferedAmount > 512 * 1024) {
+          await new Promise(r => setTimeout(r, 15));
+        } else {
+          await new Promise(r => setTimeout(r, 1));
+        }
+        updateHUD();
       }
     }
-    if ((i + 1) % 64 === 0) updateHUD();
   }
   updateHUD();
-  logChat(`✓ ارسال کامل شد: ${file.name}`, 'sys');
+  logChat(`✓ استریم کامل شد: ${file.name} (${sizeMB} MB)`, 'sys');
 }
 
 function _handleIncomingFileMeta(plain) {
@@ -561,7 +565,7 @@ setupPeerConnection = function(conn) {
 // تعریف قطعی جدول همتاها و توابع رمزنگاری مش چندنفره
 window._meshPeers = window._meshPeers || new Map();
 const _meshPeers = window._meshPeers;
-const MAX_SLOTS = 5;
+const MAX_SLOTS = 50;
 let _mySlot = -1;
 
 function _updateMeshBadge() {
