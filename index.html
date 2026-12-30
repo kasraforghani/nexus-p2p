@@ -5831,6 +5831,168 @@ _processChemQuery = function() {
   return _prevProcessChem109();
 };
 
+
+// =========================================================================
+// BLOCK 110: Procedural Analytical Image + Audio + Video (.NXAV) Synthesizer
+// =========================================================================
+let _nxavTimer = null;
+let _lastNxavData = null;
+
+function _playAcousticTone(freqHz, durationMs) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freqHz;
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + durationMs / 1000);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    setTimeout(() => { osc.stop(); ctx.close(); }, durationMs + 30);
+  } catch (e) {}
+}
+
+function _generateAnalyticalAV(topic) {
+  const box = document.getElementById('studio-3d-box');
+  if (box) box.style.display = 'block';
+  const cvs = document.getElementById('canvas-3d');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const W = cvs.width, H = cvs.height;
+
+  // تعیین پارامترهای تحلیلی بر اساس موضوع
+  const isWave = topic.includes('موج') || topic.includes('کوانتوم') || topic.includes('برق');
+  const title = isWave ? 'تحلیل بصری و صوتی موج کوانتومی و تشدید' : 'تحلیل بصری سینتیک تبدیل راکتور (CSTR در برابر PFR)';
+  const narration = isWave
+    ? 'در این نمودار تحلیلی، تداخل امواج و نقاط بیشینه انرژی به صورت زنده رسم می‌شوند و تغییر فرکانس با سیگنال صوتی شبیه‌سازی می‌گردد.'
+    : 'نمودار سبز نشان‌دهنده افت نمایی غلظت در راکتور لوله‌ای پی‌اف‌آر و منحنی آبی نشان‌دهنده نرخ تبدیل در راکتور سی‌اس‌تی‌آر است.';
+
+  // تولید نقاط تحلیلی در آرایه ثابت ۶۰ تایی (Zero-GC)
+  const curveA = new Float32Array(60);
+  const curveB = new Float32Array(60);
+  for (let i = 0; i < 60; i++) {
+    const t = i / 59;
+    if (isWave) {
+      curveA[i] = 0.5 + 0.4 * Math.sin(t * Math.PI * 4);
+      curveB[i] = 0.5 + 0.35 * Math.cos(t * Math.PI * 6) * Math.exp(-t);
+    } else {
+      curveA[i] = Math.exp(-2.2 * t);          // غلظت PFR
+      curveB[i] = 1 / (1 + 2.2 * t);          // غلظت CSTR
+    }
+  }
+
+  _lastNxavData = {
+    magic: 'NXAV-1.0',
+    title,
+    narration,
+    isWave,
+    curveA: Array.from(curveA),
+    curveB: Array.from(curveB)
+  };
+
+  _renderNXAVStream(_lastNxavData);
+  _speakPersianLesson(narration);
+  _playAcousticTone(520, 350);
+
+  // صدور فایل ویدیوی تحلیلی خودساخته .NXAV
+  const blob = new Blob([JSON.stringify(_lastNxavData)], { type: 'application/x-nxav' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'nexus_analytical_video.nxav';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+  _chemAppendLog('📊 تصویر + صوت + ویدیوی تحلیلی (.NXAV) تولید شد',
+    `عنوان: ${title}\n• فایل فوق‌سبک nexus_analytical_video.nxav دانلود شد و هم‌زمان در نمایشگر بالا در حال پخش است.`, '#6ee7b7');
+}
+
+function _renderNXAVStream(pkg) {
+  const box = document.getElementById('studio-3d-box');
+  if (box) box.style.display = 'block';
+  const cvs = document.getElementById('canvas-3d');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const W = cvs.width, H = cvs.height, pad = 16;
+
+  if (_nxavTimer) clearInterval(_nxavTimer);
+  let frame = 0;
+
+  _nxavTimer = setInterval(() => {
+    if (!box || box.style.display === 'none' || frame > 120) {
+      clearInterval(_nxavTimer);
+      return;
+    }
+    ctx.clearRect(0, 0, W, H);
+    // محورهای مختصات تحلیلی
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    ctx.strokeRect(pad, pad, W - 2*pad, H - 2*pad);
+
+    const progress = Math.min(59, Math.floor((frame / 60) * 59) + 1);
+
+    // رسم منحنی اول (سبز)
+    ctx.strokeStyle = '#4be07a'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= progress; i++) {
+      const px = pad + (i / 59) * (W - 2*pad);
+      const py = (H - pad) - pkg.curveA[i] * (H - 2*pad);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // رسم منحنی دوم (آبی)
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i <= progress; i++) {
+      const px = pad + (i / 59) * (W - 2*pad);
+      const py = (H - pad) - pkg.curveB[i] * (H - 2*pad);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // نقطه اسکنر زنده روی نمودار
+    const curX = pad + (progress / 59) * (W - 2*pad);
+    const curY = (H - pad) - pkg.curveA[progress] * (H - 2*pad);
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(curX, curY, 3.5, 0, Math.PI * 2); ctx.fill();
+
+    frame++;
+  }, 45);
+}
+
+async function _playNXAVFile(fileList) {
+  const file = fileList && fileList[0];
+  if (!file) return;
+  try {
+    const pkg = JSON.parse(await file.text());
+    if (pkg.magic !== 'NXAV-1.0') throw new Error('فرمت فایل NXAV معتبر نیست');
+    _renderNXAVStream(pkg);
+    _speakPersianLesson(pkg.narration);
+    _playAcousticTone(640, 300);
+    _chemAppendLog('▶ پخش ویدیوی تحلیلی .NXAV: ' + pkg.title, pkg.narration, '#93c5fd');
+  } catch (e) {
+    _chemAppendLog('⚠️ خطای پخش فایل NXAV', e.message, '#ef4444');
+  }
+}
+
+const _prevProcessChem110 = _processChemQuery;
+_processChemQuery = function() {
+  const inp = document.getElementById('chem-inp');
+  const q = (inp.value || '').trim();
+  if (!q) return;
+
+  if (q.includes('ویدیو') || q.includes('تصویر') || q.includes('نمودار') || q.includes('بصری')) {
+    inp.value = '';
+    _generateAnalyticalAV(q);
+    return;
+  }
+
+  return _prevProcessChem110();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
