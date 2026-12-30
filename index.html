@@ -64,7 +64,7 @@ html, body.locked { overflow: hidden !important; background: #030507 !important;
 </div>
 
 <header id="hud">
-  <span class="cell"><span class="k">BUILD:</span><span class="v">v6.1-ZERO-LEAK-VAULT</span></span>
+  <span class="cell"><span class="k">BUILD:</span><span class="v">v6.5-SELF-HEALING-CORE</span></span>
   <span class="cell"><span class="k">SIG:</span><span class="v" id="hSig">idle</span></span>
   <span class="cell"><span class="k">DC:</span><span class="v" id="hDc">–</span></span>
   <span class="cell"><span class="k">KEY:</span><span class="v" id="hKey">–</span></span>
@@ -1083,6 +1083,62 @@ async function _autoSelfTest() {
 }
 
 // بررسی خودکار نسخه جدید در پس‌زمینه بدون نیاز به دکمه
+
+// NEXUS v6.5 Autonomous Self-Healing Debugger & Rolling Live Sync
+let _healCount = 0;
+
+async function _syncDynamicRules() {
+  if (!navigator.onLine || !location.protocol.startsWith('http')) return;
+  try {
+    const res = await fetch('./telemetry_rules.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const rules = await res.json();
+    if (rules.extra_ice_servers && typeof PEER_CONFIG !== 'undefined') {
+      PEER_CONFIG.config.iceServers = rules.extra_ice_servers;
+    }
+    log('[LiveRules] Synced schema v' + rules.schema_version);
+  } catch (e) {}
+}
+
+// موتور رفع اشکال خودکار هنگام بروز خطاهای شبکه یا حافظه
+function _executeSelfHeal(reason) {
+  _healCount++;
+  log(`[SelfHeal #${_healCount}] Mitigating anomaly: ${reason}`);
+  if (_healCount > 4) {
+    log('[SelfHeal] Persistent failure detected. Performing clean environment reset...');
+    _forceAppUpdate();
+    return;
+  }
+  try {
+    if (typeof _incomingFiles !== 'undefined') _incomingFiles.clear();
+    if (typeof startAutonomousMesh === 'function') {
+      setTimeout(() => startAutonomousMesh(), 2000);
+    }
+  } catch (e) {}
+}
+
+// اتصال شکارچی خطاها به موتور رفع اشکال خودکار
+const _origOnError = window.onerror;
+window.onerror = function(msg, url, line, col, err) {
+  if (_origOnError) _origOnError(msg, url, line, col, err);
+  if (String(msg).includes('Peer') || String(msg).includes('Network') || String(msg).includes('null')) {
+    _executeSelfHeal(msg);
+  }
+};
+
+// پایش مداوم (هر ۲ دقیقه) برای دریافت خودکار آخرین نسخه و قوانین از گیت‌هاب
+setInterval(() => {
+  if (typeof _silentVersionCheck === 'function') _silentVersionCheck();
+  _syncDynamicRules();
+}, 120000);
+
+// اجرای اولیه همگام‌سازی قوانین بلافاصله پس از ورود
+const _prevVaultOpen65 = _completeVaultOpen;
+_completeVaultOpen = async function(secretSeed) {
+  await _prevVaultOpen65(secretSeed);
+  await _syncDynamicRules();
+};
+
 async function _silentVersionCheck() {
   if (!navigator.onLine || !location.protocol.startsWith('http')) return;
   try {
