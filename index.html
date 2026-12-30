@@ -1,6 +1,21 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
+<script>
+window._nxErrors = [];
+window.onerror = function(msg, url, line, col, err) {
+  const txt = `[JS-ERR L:${line}] ${msg}`;
+  window._nxErrors.push(txt);
+  const box = document.getElementById('log-box');
+  if (box) { box.textContent += '\n❌ ' + txt + '\n'; box.scrollTop = box.scrollHeight; }
+};
+window.onunhandledrejection = function(e) {
+  const txt = `[ASYNC-ERR] ${e.reason && e.reason.message ? e.reason.message : e.reason}`;
+  window._nxErrors.push(txt);
+  const box = document.getElementById('log-box');
+  if (box) { box.textContent += '\n❌ ' + txt + '\n'; box.scrollTop = box.scrollHeight; }
+};
+</script>
 <meta charset="utf-8">
 <title>NEXUS Phase 12 - Master P2P (Fixed Handshake)</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -51,6 +66,7 @@ body{background:radial-gradient(circle at top,#0f172a,#06090e);color:var(--fg);f
   <span class="cell"><span class="k">KEY:</span><span class="v" id="hKey">–</span></span>
   <span class="cell"><span class="k">TX:</span><span class="v" id="hTx">0</span></span>
   <span class="cell"><span class="k">RX:</span><span class="v" id="hRx">0</span></span>
+<button onclick="_runDiagnostic()" title="بررسی سلامت سیستم" style="background:#a855f7;color:#fff;border:0;border-radius:3px;padding:2px 6px;font-weight:bold;cursor:pointer;">🩺 دیباگ</button>
 <button onclick="_forceAppUpdate()" title="دریافت آخرین نسخه" style="background:#3ee;color:#000;border:0;border-radius:3px;padding:2px 6px;font-weight:bold;cursor:pointer;">🔄 آپدیت</button>
 <button onclick="_panicWipe()" title="پاکسازی اضطراری حافظه" style="background:#ff5a5a;color:#000;border:0;border-radius:3px;padding:2px 6px;font-weight:bold;cursor:pointer;">☢️ WIPE</button>
 </header>
