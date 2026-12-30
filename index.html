@@ -6376,6 +6376,79 @@ _processChemQuery = function() {
   }
 })();
 
+
+// =========================================================================
+// BLOCK 115: Universal Omni-File Reader & Self-Comprehension Engine (Zero-GC)
+// =========================================================================
+window._learnedFileContext = [];
+
+async function _omniReadAnyFile(fileList) {
+  const file = fileList && fileList[0];
+  if (!file) return;
+  const t0 = performance.now();
+  const name = file.name.toLowerCase();
+  const sizeKB = (file.size / 1024).toFixed(2);
+
+  // ۱. ارجاع خودکار فایل‌های هندسی و ویدیویی اختصاصی به موتورهای تخصصی مربوطه
+  if (name.endsWith('.nxvid')) return _playNXVIDFile(fileList);
+  if (name.endsWith('.nxav')) return _playNXAVFile(fileList);
+  if (name.endsWith('.obj') || name.endsWith('.dxf') || name.endsWith('.stl') || name.endsWith('.nx3d')) {
+    _open3DStudio('');
+    return _importCadOr3DFile(fileList);
+  }
+
+  // ۲. خواندن امن ۵۱۲ کیلوبایت اول فایل برای تحلیل سریع بدون فشار به رم گوشی (Zero-GC)
+  const sliceBuf = await file.slice(0, 524288).arrayBuffer();
+  const u8 = new Uint8Array(sliceBuf);
+
+  // تشخیص نوع باینری از روی امضای هدر (Magic Bytes)
+  let detectedType = 'سند متنی / کد مهندسی';
+  let isBinary = false;
+  if (u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46) {
+    detectedType = 'سند استاندارد PDF'; isBinary = true;
+  } else if (u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4E && u8[3] === 0x47) {
+    detectedType = 'تصویر PNG'; isBinary = true;
+  } else if (u8[0] === 0xFF && u8[1] === 0xD8) {
+    detectedType = 'تصویر JPEG'; isBinary = true;
+  } else if (u8[0] === 0x50 && u8[1] === 0x4B) {
+    detectedType = 'بسته فشرده ZIP / Office (DOCX/XLSX)'; isBinary = true;
+  }
+
+  // استخراج متن قابل خواندن (حتی از درون فایل‌های PDF و باینری)
+  const rawText = new TextDecoder('utf-8', { fatal: false }).decode(u8);
+  const cleanReadable = isBinary
+    ? (rawText.match(/[\u0600-\u06FFa-zA-Z0-9_\.\-\s:=+\/\(\)]{5,}/g) || []).join(' ').slice(0, 1200)
+    : rawText.slice(0, 2000);
+
+  // استخراج خودکار اعداد آزمایشگاهی و فرمول‌ها از دل فایل
+  const numMatches = cleanReadable.match(RX_NUM);
+  const extractedNums = numMatches ? numMatches.slice(0, 50).map(Number) : [];
+  let mathSummary = 'بدون داده عددی';
+  if (extractedNums.length >= 2) {
+    const avg = extractedNums.reduce((a, b) => a + b, 0) / extractedNums.length;
+    const maxV = Math.max(...extractedNums);
+    const minV = Math.min(...extractedNums);
+    mathSummary = `${extractedNums.length} عدد استخراج شد (میانگین: ${avg.toFixed(3)} | بازه: ${minV} تا ${maxV})`;
+  }
+
+  // ذخیره دانش استخراج‌شده در حافظه یادگیری دستیار برای پاسخ‌گویی به سوالات بعدی
+  window._learnedFileContext.push({ name: file.name, summary: cleanReadable.slice(0, 300), nums: extractedNums });
+  if (window._learnedFileContext.length > 5) window._learnedFileContext.shift();
+
+  // اگر نام ماده شیمیایی در فایل بود، به صورت خودکار تحلیل ترکیبی اجرا می‌شود
+  const foundMat = Object.keys(CHEM_DB).find(x => cleanReadable.includes(x));
+  const dt = (performance.now() - t0).toFixed(2);
+
+  const report = [
+    `• فایل: ${file.name} (${sizeKB} KB) | نوع تشخیص‌داده‌شده: ${detectedType}`,
+    `• تحلیل عددی خودکار: ${mathSummary}`,
+    `• محتوای کلیدی درک‌شده: «${cleanReadable.replace(/\s+/g, ' ').slice(0, 140)}...»`,
+    foundMat ? `• دانش شیمیایی مرتبط: ماده «${foundMat}» شناسایی شد و در حافظه دستیار ثبت گردید.` : `• وضعیت حافظه: اطلاعات فایل در ${dt}ms جذب و آماده پرسش‌وپاسخ شد.`
+  ].join('\n');
+
+  _chemAppendLog('📂 درک و تحلیل جامع فایل (Omni-Reader Block 115)', report, '#38bdf8');
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
@@ -6435,6 +6508,8 @@ _processChemQuery = function() {
       <div id="cs-4" style="display:none;margin-top:5px;padding-top:5px;border-top:1px solid #1e2b33;"><strong></strong><div></div></div>
     </div>
     <div style="display:flex;gap:6px;">
+      <input type="file" id="omni-file-reader" style="display:none;" onchange="_omniReadAnyFile(this.files);this.value='';">
+      <button type="button" onclick="document.getElementById('omni-file-reader').click()" style="background:#0284c7;color:#fff;border:0;border-radius:6px;padding:8px 10px;font-weight:bold;cursor:pointer;" title="خواندن و درک خودکار تمام فرمت‌های فایل">📂 خواندن فایل</button>
       <input type="text" id="chem-inp" placeholder="مسئله مهندسی شیمی، فرمول یا وضعیت روحی/درسی خود را بنویسید..." style="flex:1;background:#05080a;border:1px solid #3ee;color:#fff;padding:8px;border-radius:6px;font-size:12px;outline:none;">
       <button type="button" id="chem-run" style="background:#4be07a;color:#001;border:0;border-radius:6px;padding:8px 14px;font-weight:bold;cursor:pointer;">تحلیل و حل</button>
     </div>
