@@ -5215,31 +5215,38 @@ function _chemQuickFill(txt) {
   if (inp) { inp.value = txt; _processChemQuery(); }
 }
 
-const _CHEM_POOL_CAP = 6;
-const _chemNodePool = [];
-let _chemPoolCursor = 0;
+const _CHEM_POOL_CAP = 5;
+const _chemSlots = [];
+let _chemSlotIdx = 0;
+let _chemPoolReady = false;
 
 function _chemAppendLog(title, body, color = '#4be07a') {
   const out = document.getElementById('chem-out');
   if (!out) return;
-  let row = _chemNodePool[_chemPoolCursor];
-  if (!row) {
-    row = document.createElement('div');
-    row.style.marginTop = '6px';
-    row.style.paddingTop = '6px';
-    row.style.borderTop = '1px solid #1e2b33';
-    const hdr = document.createElement('strong');
-    const txt = document.createElement('div');
-    row.appendChild(hdr);
-    row.appendChild(txt);
-    _chemNodePool[_chemPoolCursor] = row;
+  if (!_chemPoolReady) {
+    out.textContent = '';
+    for (let i = 0; i < _CHEM_POOL_CAP; i++) {
+      const row = document.createElement('div');
+      row.style.marginTop = '5px';
+      row.style.paddingTop = '5px';
+      row.style.borderTop = '1px solid #1e2b33';
+      row.style.display = 'none';
+      const hdr = document.createElement('strong');
+      const txt = document.createElement('div');
+      row.appendChild(hdr);
+      row.appendChild(txt);
+      out.appendChild(row);
+      _chemSlots.push(row);
+    }
+    _chemPoolReady = true;
   }
-  row.firstChild.style.color = color;
-  row.firstChild.textContent = title;
-  row.lastChild.textContent = body;
-  out.appendChild(row);
-  _chemPoolCursor = (_chemPoolCursor + 1) % _CHEM_POOL_CAP;
-  out.scrollTop = out.scrollHeight;
+  const slot = _chemSlots[_chemSlotIdx];
+  slot.style.display = 'block';
+  slot.firstChild.style.color = color;
+  slot.firstChild.textContent = title;
+  slot.lastChild.textContent = body;
+  _chemSlotIdx = (_chemSlotIdx + 1) % _CHEM_POOL_CAP;
+  out.scrollTop = slot.offsetTop;
 }
 
 // موتور حلگر پنگ-رابینسون (Peng-Robinson EOS) برای ضریب تراکم‌پذیری Z
