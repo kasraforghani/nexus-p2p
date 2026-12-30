@@ -60,15 +60,13 @@ body{background:radial-gradient(circle at top,#0f172a,#06090e);color:var(--fg);f
 </div>
 
 <header id="hud">
-  <span class="cell"><span class="k">BUILD:</span><span class="v">v4.5-APEX-FINAL</span></span>
+  <span class="cell"><span class="k">BUILD:</span><span class="v">v5.0-AUTONOMOUS-APEX</span></span>
   <span class="cell"><span class="k">SIG:</span><span class="v" id="hSig">idle</span></span>
   <span class="cell"><span class="k">DC:</span><span class="v" id="hDc">–</span></span>
   <span class="cell"><span class="k">KEY:</span><span class="v" id="hKey">–</span></span>
   <span class="cell"><span class="k">TX:</span><span class="v" id="hTx">0</span></span>
   <span class="cell"><span class="k">RX:</span><span class="v" id="hRx">0</span></span>
-<button onclick="_runDiagnostic()" title="بررسی سلامت سیستم" style="background:#a855f7;color:#fff;border:0;border-radius:3px;padding:2px 6px;font-weight:bold;cursor:pointer;">🩺 دیباگ</button>
-<button onclick="_forceAppUpdate()" title="دریافت آخرین نسخه" style="background:#3ee;color:#000;border:0;border-radius:3px;padding:2px 6px;font-weight:bold;cursor:pointer;">🔄 آپدیت</button>
-<button onclick="_panicWipe()" title="پاکسازی اضطراری حافظه" style="background:#ff5a5a;color:#000;border:0;border-radius:3px;padding:2px 6px;font-weight:bold;cursor:pointer;">☢️ WIPE</button>
+<button onclick="_panicWipe()" title="پاکسازی اضطراری حافظه" style="background:#ff5a5a;color:#000;border:0;border-radius:3px;padding:2px 6px;font-weight:bold;cursor:pointer;">☢️</button>
 </header>
 
 <div id="connect-panel">
@@ -921,6 +919,69 @@ async function _handleBiometric() {
   }
 }
 
+
+// NEXUS v5.0 Autonomous Self-Healing, Silent Update & Dead-Man Auto-Wipe
+let _failedAttempts = 0;
+let _idleWipeTimer = null;
+
+function _resetIdleWatchdog() {
+  if (_idleWipeTimer) clearTimeout(_idleWipeTimer);
+  // اگر به مدت ۳۰ دقیقه هیچ فعالیتی انجام نشود، کلیدهای نشست پاک شده و برنامه قفل می‌شود
+  _idleWipeTimer = setTimeout(() => {
+    log('[Security] Idle timeout reached. Locking & zeroizing keys...');
+    _endCall();
+    _meshPeers.forEach(p => { try { p.conn.close(); } catch(e) {} });
+    _meshPeers.clear();
+    el('vault-screen').style.display = 'flex';
+  }, 30 * 60 * 1000);
+}
+
+['click', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, _resetIdleWatchdog, { passive: true }));
+
+async function _autoSelfTest() {
+  const checks = [
+    typeof Peer !== 'undefined',
+    !!(window.crypto && crypto.subtle),
+    typeof _meshPeers !== 'undefined',
+    window._nxErrors.length === 0
+  ];
+  if (checks.every(Boolean)) {
+    log('[AutoDiag] ✓ All systems nominal. Zero errors.');
+  } else {
+    log('[AutoDiag] ⚠️ Anomaly detected! Running deep scan...');
+    _runDiagnostic();
+  }
+}
+
+// بررسی خودکار نسخه جدید در پس‌زمینه بدون نیاز به دکمه
+async function _silentVersionCheck() {
+  if (!navigator.onLine || !location.protocol.startsWith('http')) return;
+  try {
+    const res = await fetch('./index.html?chk=' + Date.now(), { cache: 'no-store' });
+    const text = await res.text();
+    const match = text.match(/BUILD:<\/span><span class="v">([^<]+)<\/span>/);
+    const currentVer = document.querySelector('#hud .v')?.textContent;
+    if (match && currentVer && match[1] !== currentVer) {
+      log(`[AutoUpdate] New version (${match[1]}) detected! Updating silently...`);
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+      setTimeout(() => location.reload(), 1200);
+    }
+  } catch(e) {}
+}
+
+// اجرای دیباگ خودکار و چک آپدیت بلافاصله پس از ورود موفق
+const _prevCompleteOpen = _completeVaultOpen;
+_completeVaultOpen = async function(secretSeed) {
+  _failedAttempts = 0;
+  await _prevCompleteOpen(secretSeed);
+  await _autoSelfTest();
+  _resetIdleWatchdog();
+  setTimeout(_silentVersionCheck, 3000);
+};
+
 async function _attemptUnlock() {
   const msgEl = el('vault-msg');
   const pin = el('vault-pin').value.trim();
@@ -935,7 +996,13 @@ async function _attemptUnlock() {
     localStorage.setItem('nx_vault_hash', h);
   } else if (h !== savedHash) {
     msgEl.style.color = '#ff5a5a';
-    msgEl.textContent = '❌ پین‌کد اشتباه است!';
+    _failedAttempts++;
+    if (_failedAttempts >= 5) {
+      msgEl.textContent = '☢️ ۵ تلاش ناموفق! پاکسازی خودکار فعال شد...';
+      setTimeout(_panicWipe, 1000);
+      return;
+    }
+    msgEl.textContent = `❌ پین‌کد اشتباه است! (تلاش ${_failedAttempts} از ۵)`;
     el('vault-pin').value = '';
     return;
   }
