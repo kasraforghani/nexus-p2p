@@ -5993,6 +5993,160 @@ _processChemQuery = function() {
   return _prevProcessChem110();
 };
 
+
+// =========================================================================
+// BLOCK 111: 3D/4D Volumetric Surface + Analytical HUD in .NXAV Video
+// =========================================================================
+const _prevGenAV110 = _generateAnalyticalAV;
+_generateAnalyticalAV = function(topic) {
+  const box = document.getElementById('studio-3d-box');
+  if (box) box.style.display = 'block';
+
+  const is4D = topic.includes('چهار') || topic.includes('4d') || topic.includes('کوانتوم');
+  const title = is4D
+    ? 'ویدیوی تحلیلی چهاربعدی: ترازهای انرژی و فضای فاز'
+    : 'ویدیوی تحلیلی سه‌بعدی: سطح واکنش (دما × غلظت × سرعت) درون راکتور';
+  const narration = is4D
+    ? 'در این شبیه‌سازی چهاربعدی، تغییرات فضای فاز و تداخل امواج در چهار محور به صورت هم‌زمان نمایش داده می‌شود تا رفتار غیرخطی سیستم کاملاً قابل لمس باشد.'
+    : 'در این ویدیوی سه‌بعدی، محور افقی غلظت، محور عمقی دما و ارتفاع سطح سه‌بعدی سرعت واکنش را نشان می‌دهد؛ هم‌زمان منحنی سبز در پایین کادر افت غلظت در طول راکتور را ترسیم می‌کند.';
+
+  // تولید شبکه سطح سه‌بعدی ۶×۶ (۳۶ نقطه از پیش تخصیص‌یافته در حافظه ثابت)
+  const gridN = 6;
+  const surfVerts = [];
+  const surfEdges = [];
+  for (let ix = 0; ix < gridN; ix++) {
+    for (let iy = 0; iy < gridN; iy++) {
+      const nx = (ix / (gridN - 1)) * 2 - 1;
+      const ny = (iy / (gridN - 1)) * 2 - 1;
+      const nz = is4D
+        ? Math.sin(nx * 2.5) * Math.cos(ny * 2.5) * 0.7
+        : (Math.exp(-nx * 0.8) * (0.4 + 0.4 * ny));
+      surfVerts.push([nx, nz, ny, is4D ? nx * ny : 0]);
+      const idx = ix * gridN + iy;
+      if (ix + 1 < gridN) surfEdges.push([idx, (ix + 1) * gridN + iy]);
+      if (iy + 1 < gridN) surfEdges.push([idx, ix * gridN + (iy + 1)]);
+    }
+  }
+
+  const curveA = [];
+  for (let i = 0; i < 60; i++) {
+    const t = i / 59;
+    curveA.push(is4D ? (0.5 + 0.4 * Math.sin(t * Math.PI * 4)) : Math.exp(-2.2 * t));
+  }
+
+  _lastNxavData = {
+    magic: 'NXAV-2.0-3D',
+    title,
+    narration,
+    is4D,
+    surfVerts,
+    surfEdges,
+    curveA
+  };
+
+  _renderNXAVStream(_lastNxavData);
+  _speakPersianLesson(narration);
+  _playAcousticTone(560, 400);
+
+  const blob = new Blob([JSON.stringify(_lastNxavData)], { type: 'application/x-nxav' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'nexus_3d_analytical_video.nxav';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+  _chemAppendLog('🧊🎬 ویدیوی تحلیلی سه‌بعدی/چهاربعدی (.NXAV v2) آماده شد',
+    `عنوان: ${title}\n• مدل سطح 3D به همراه نمودار تحلیلی زنده و صدای استاد در فایل nexus_3d_analytical_video.nxav ذخیره شد.`, '#6ee7b7');
+};
+
+const _prevRenderStream110 = _renderNXAVStream;
+_renderNXAVStream = function(pkg) {
+  if (!pkg || pkg.magic !== 'NXAV-2.0-3D') {
+    return _prevRenderStream110(pkg);
+  }
+  const box = document.getElementById('studio-3d-box');
+  if (box) box.style.display = 'block';
+  const cvs = document.getElementById('canvas-3d');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const W = cvs.width, H = cvs.height;
+
+  if (_nxavTimer) clearInterval(_nxavTimer);
+  let frame = 0;
+  let rotY = 0.5, rotX = 0.45;
+
+  _nxavTimer = setInterval(() => {
+    if (!box || box.style.display === 'none' || frame > 160) {
+      clearInterval(_nxavTimer);
+      return;
+    }
+    ctx.clearRect(0, 0, W, H);
+    rotY += 0.035;
+    const phase = frame * 0.08;
+    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+    const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+    // ۱. رندر سطح سه‌بعدی مواج در مرکز کادر ویدیو
+    const verts = pkg.surfVerts;
+    const proj = new Array(verts.length);
+    for (let i = 0; i < verts.length; i++) {
+      let [x, y, z, w] = verts[i];
+      const waveY = y + 0.18 * Math.sin(x * 3 + phase) * Math.cos(z * 3 + phase);
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+      const y2 = waveY * cosX - z1 * sinX;
+      const z2 = waveY * sinX + z1 * cosX;
+      const fov = 115 / (3.2 + z2);
+      proj[i] = [W * 0.5 + x1 * fov, H * 0.44 + y2 * fov, z2];
+    }
+
+    ctx.strokeStyle = pkg.is4D ? 'rgba(192,132,252,0.75)' : 'rgba(56,189,248,0.8)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let i = 0; i < pkg.surfEdges.length; i++) {
+      const [a, b] = pkg.surfEdges[i];
+      ctx.moveTo(proj[a][0], proj[a][1]);
+      ctx.lineTo(proj[b][0], proj[b][1]);
+    }
+    ctx.stroke();
+
+    // ۲. رندر نوار نمودار تحلیلی زنده در پایین کادر ویدیو (Picture-in-Picture Overlay)
+    const progress = Math.min(59, Math.floor((frame / 80) * 59) + 1);
+    ctx.fillStyle = 'rgba(3,6,12,0.75)';
+    ctx.fillRect(8, H - 34, W - 16, 28);
+    ctx.strokeStyle = '#1e293b';
+    ctx.strokeRect(8, H - 34, W - 16, 28);
+
+    ctx.strokeStyle = '#4be07a';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i <= progress; i++) {
+      const px = 12 + (i / 59) * (W - 24);
+      const py = (H - 10) - pkg.curveA[i] * 20;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    frame++;
+  }, 45);
+};
+
+// به‌روزرسانی پخش‌کننده فایل برای پشتیبانی از هر دو نسخه NXAV 1.0 و 2.0-3D
+_playNXAVFile = async function(fileList) {
+  const file = fileList && fileList[0];
+  if (!file) return;
+  try {
+    const pkg = JSON.parse(await file.text());
+    if (!pkg.magic || !pkg.magic.startsWith('NXAV-')) throw new Error('فرمت فایل NXAV معتبر نیست');
+    _renderNXAVStream(pkg);
+    _speakPersianLesson(pkg.narration);
+    _playAcousticTone(640, 350);
+    _chemAppendLog('▶ پخش ویدیوی تحلیلی سه‌بعدی: ' + pkg.title, pkg.narration, '#93c5fd');
+  } catch (e) {
+    _chemAppendLog('⚠️ خطای پخش فایل NXAV', e.message, '#ef4444');
+  }
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
