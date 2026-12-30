@@ -64,7 +64,7 @@ html, body.locked { overflow: hidden !important; background: #030507 !important;
 </div>
 
 <header id="hud">
-  <span class="cell"><span class="k">BUILD:</span><span class="v">v7.5-HYPER-SCALE-UNLIMITED</span></span>
+  <span class="cell"><span class="k">BUILD:</span><span class="v">v8.0-OMNI-ACCELERATOR</span></span>
   <span class="cell"><span class="k">SIG:</span><span class="v" id="hSig">idle</span></span>
   <span class="cell"><span class="k">DC:</span><span class="v" id="hDc">–</span></span>
   <span class="cell"><span class="k">KEY:</span><span class="v" id="hKey">–</span></span>
@@ -415,7 +415,7 @@ function _handleIncomingFileMeta(plain) {
   logChat(`⇩ دریافت: ${meta.n} (${meta.s}B · ${meta.c} قطعه)`, 'sys');
 }
 
-function handleIncomingFileChunk(plain) {
+async function handleIncomingFileChunk(plain) {
   const fileId      = plain[0];
   const chunkIdx    = plain[1] | (plain[2] << 8);
   const totalChunks = plain[3] | (plain[4] << 8);
@@ -435,11 +435,23 @@ function handleIncomingFileChunk(plain) {
 
   if (state.received === totalChunks) {
     state.done = true;
-    const blob = new Blob([state.buffer], { type: state.mime });
+    const finalBytes = await _smartDecompressBuffer(state.buffer);
+    const blob = new Blob([finalBytes], { type: state.mime });
     const url  = URL.createObjectURL(blob);
     const div  = document.createElement('div');
     div.className = 'msg sys';
-    if (state.mime && state.mime.startsWith('audio/')) {
+    if (state.mime && state.mime.startsWith('video/')) {
+      const vid = document.createElement('video');
+      vid.controls = true; vid.playsInline = true; vid.src = url;
+      vid.style.maxWidth = '100%'; vid.style.maxHeight = '220px'; vid.style.borderRadius = '8px';
+      div.appendChild(vid);
+    } else if (state.mime === 'application/pdf') {
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank';
+      a.style.color = '#38bdf8'; a.style.fontWeight = 'bold';
+      a.textContent = `📄 مشاهده و دانلود سند PDF: ${state.name}`;
+      div.appendChild(a);
+    } else if (state.mime && state.mime.startsWith('audio/')) {
       const aud = document.createElement('audio');
       aud.controls = true; aud.src = url;
       aud.style.maxWidth = '100%'; aud.style.height = '32px';

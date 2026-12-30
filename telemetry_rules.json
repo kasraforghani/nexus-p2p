@@ -1,21 +1,14 @@
 {
-  "schema_version": "6.5.0",
-  "updated_at": 1798631308,
+  "schema_version": "8.0.0-OMNI",
+  "updated_at": 1798632154,
   "auto_heal_enabled": true,
-  "heartbeat_timeout_ms": 10000,
-  "max_file_bytes": 52428800,
-  "extra_ice_servers": [
-    {
-      "urls": "stun:google.com"
-    },
-    {
-      "urls": "stun:google.com"
-    },
-    {
-      "urls": "stun:google.com"
-    },
-    {
-      "urls": "stun:twilio.com"
-    }
-  ]
+  "adaptive_compression": true,
+  "supported_previews": [
+    "image/",
+    "audio/",
+    "video/",
+    "application/pdf",
+    "text/"
+  ],
+  "turbo_chunk_window": 128
 }
