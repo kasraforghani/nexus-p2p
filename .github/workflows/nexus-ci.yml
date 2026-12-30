@@ -1,0 +1,21 @@
+name: NEXUS Autonomous Self-Healing CI
+on:
+  push:
+    branches: [ main ]
+jobs:
+  verify-and-heal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Python & Node
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run Autonomous Code Surgeon & Syntax Verification
+        run: |
+          python3 auto_surgeon.py
+      - name: Auto-Commit Repaired Build if Modified
+        run: |
+          git config user.name "NEXUS-AutoSurgeon"
+          git config user.email "surgeon@nexus.local"
+          git diff --quiet || (git add index.html && git commit -m "ci: auto-surgical-repair" && git push)
