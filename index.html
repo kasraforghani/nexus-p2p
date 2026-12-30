@@ -1,993 +1,152 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
+<meta charset="utf-8">
+<title>NEXUS v12.5 - Autonomous Sovereign Mesh</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="./manifest.json">
 <script>
 window._nxErrors = [];
-window.onerror = function(msg, url, line, col, err) {
+window.onerror = function(msg, url, line) {
   const txt = `[JS-ERR L:${line}] ${msg}`;
   window._nxErrors.push(txt);
   const box = document.getElementById('log-box');
   if (box) { box.textContent += '\n❌ ' + txt + '\n'; box.scrollTop = box.scrollHeight; }
 };
-window.onunhandledrejection = function(e) {
-  const txt = `[ASYNC-ERR] ${e.reason && e.reason.message ? e.reason.message : e.reason}`;
-  window._nxErrors.push(txt);
-  const box = document.getElementById('log-box');
-  if (box) { box.textContent += '\n❌ ' + txt + '\n'; box.scrollTop = box.scrollHeight; }
-};
 </script>
-<meta charset="utf-8">
-<title>NEXUS Phase 12 - Master P2P (Fixed Handshake)</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
+<style id="vault-isolation-css">
+body.locked > *:not(#vault-screen) { display: none !important; visibility: hidden !important; opacity: 0 !important; }
+html, body.locked { overflow: hidden !important; background: #030507 !important; height: 100% !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+</style>
 <style>
-:root{--bg:#06090e;--panel:rgba(16,24,36,0.85);--line:rgba(62,238,238,0.18);--fg:#e2e8f0;--hi:#38bdf8;--ok:#10b981;--bad:#ef4444;--warn:#f59e0b}
+:root{--bg:#06090e;--panel:rgba(16,24,36,0.9);--line:rgba(56,189,248,0.2);--fg:#e2e8f0;--hi:#38bdf8;--ok:#10b981;--bad:#ef4444;--warn:#f59e0b}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:radial-gradient(circle at top,#0f172a,#06090e);color:var(--fg);font:12px/1.45 system-ui,-apple-system,sans-serif;padding:8px;display:flex;flex-direction:column;gap:8px;min-height:100vh}
-#hud{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;box-shadow:0 4px 15px rgba(0,0,0,0.4)}
-#hud .cell{padding:3px 7px;border:1px solid rgba(255,255,255,0.08);border-radius:6px;background:rgba(0,0,0,0.35);font-family:ui-monospace,monospace;font-size:10px}
+#hud{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#hud .cell{padding:3px 6px;border:1px solid rgba(255,255,255,0.08);border-radius:6px;background:rgba(0,0,0,0.4);font-family:ui-monospace,monospace;font-size:10px}
 #hud .v{color:var(--hi);font-weight:700}
-#connect-panel{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,0.3)}
-#connect-panel input{background:rgba(0,0,0,0.5);border:1px solid var(--line);color:#fff;padding:9px 12px;border-radius:8px;font-size:13px;outline:none;transition:border 0.2s}
-#connect-panel input:focus{border-color:var(--hi)}
-#connect-panel button{border:0;border-radius:8px;font-weight:700;cursor:pointer;transition:transform 0.1s,opacity 0.2s}
-#connect-panel button:active{transform:scale(0.97)}
-#log-box{height:85px;background:rgba(4,7,11,0.8);border:1px solid var(--line);border-radius:10px;padding:8px;overflow:auto;white-space:pre-wrap;direction:ltr;text-align:left;font:10px/1.4 ui-monospace,monospace;color:#6ee7b7}
-#chat-panel{background:var(--panel);backdrop-filter:blur(10px);border:1px solid rgba(16,185,129,0.35);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;flex:1;box-shadow:0 8px 25px rgba(0,0,0,0.4)}
-#chat-log{flex:1;min-height:190px;max-height:340px;background:rgba(4,7,11,0.75);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;direction:ltr;overflow-y:auto}
-.msg{padding:8px 11px;border-radius:10px;font-size:13px;line-height:1.4;word-break:break-word;max-width:85%;box-shadow:0 2px 6px rgba(0,0,0,0.2)}
+#connect-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+#connect-panel input{background:rgba(0,0,0,0.5);border:1px solid var(--line);color:#fff;padding:8px 10px;border-radius:8px;font-size:12px;outline:none}
+#connect-panel button{border:0;border-radius:8px;font-weight:700;cursor:pointer}
+#log-box{height:80px;background:rgba(4,7,11,0.85);border:1px solid var(--line);border-radius:10px;padding:8px;overflow:auto;white-space:pre-wrap;direction:ltr;text-align:left;font:10px/1.4 ui-monospace,monospace;color:#6ee7b7}
+#chat-panel{background:var(--panel);border:1px solid rgba(16,185,129,0.35);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;flex:1}
+#chat-log{flex:1;min-height:180px;max-height:330px;background:rgba(4,7,11,0.8);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;direction:ltr;overflow-y:auto}
+.msg{padding:8px 11px;border-radius:10px;font-size:13px;word-break:break-word;max-width:85%}
 .msg.sent{background:linear-gradient(135deg,#065f46,#047857);color:#ecfdf5;align-self:flex-end;border-bottom-right-radius:2px}
 .msg.received{background:linear-gradient(135deg,#1e3a8a,#1d4ed8);color:#eff6ff;align-self:flex-start;border-bottom-left-radius:2px}
-.msg.sys{background:rgba(255,255,255,0.06);color:#fbbf24;align-self:center;text-align:center;font-size:11px;border-radius:20px;padding:4px 12px;max-width:95%}
+.msg.sys{background:rgba(255,255,255,0.07);color:#fbbf24;align-self:center;text-align:center;font-size:11px;border-radius:16px;padding:4px 12px;max-width:95%}
 #chat-input-row{display:flex;gap:6px;align-items:center}
-#chat-input{flex:1;background:rgba(0,0,0,0.55);border:1px solid var(--line);border-radius:8px;color:#fff;padding:10px;font-size:13px;outline:none}
-#chat-input:focus{border-color:var(--ok)}
-#chat-send{background:var(--ok);color:#022c22;border:0;border-radius:8px;padding:10px 16px;font-weight:800;cursor:pointer;font-size:12px}
-</style>
-<link rel="manifest" href="./manifest.json">
-<style id="vault-isolation-css">
-body.locked > *:not(#vault-screen) { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
-html, body.locked { overflow: hidden !important; background: #030507 !important; height: 100% !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+#chat-input{flex:1;background:rgba(0,0,0,0.6);border:1px solid var(--line);border-radius:8px;color:#fff;padding:10px;font-size:13px;outline:none}
+#chat-send{background:var(--ok);color:#022c22;border:0;border-radius:8px;padding:10px 14px;font-weight:800;cursor:pointer}
 </style>
 </head>
 <body class="locked">
-<div id="vault-screen" style="position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;background:#030507;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;">
-  <div style="border:1px solid #1e293b;background:#090d14;padding:28px 22px;border-radius:14px;width:100%;max-width:320px;box-shadow:0 0 40px rgba(0,0,0,0.95);">
+
+<div id="vault-screen" style="position:fixed;inset:0;width:100vw;height:100vh;background:#030507;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;">
+  <div style="border:1px solid #1e293b;background:#090d14;padding:28px 22px;border-radius:14px;width:100%;max-width:320px;box-shadow:0 0 40px #000;">
     <div style="font-size:36px;margin-bottom:10px;">🛡️</div>
     <div style="color:#10b981;font-weight:800;font-size:15px;letter-spacing:1.5px;">NEXUS ISOLATED VAULT</div>
     <div id="vault-msg" style="color:#94a3b8;font-size:11px;margin:10px 0 18px;">محیط کاملاً ایزوله است · برای رمزگشایی وارد شوید</div>
-    <button id="vault-bio-btn" style="width:100%;background:#2563eb;color:#fff;border:0;padding:13px;border-radius:8px;font-weight:bold;font-size:13px;cursor:pointer;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:8px;">👆 ورود با اثر انگشت / چهره</button>
+    <button type="button" id="vault-bio-btn" style="width:100%;background:#2563eb;color:#fff;border:0;padding:13px;border-radius:8px;font-weight:bold;font-size:13px;cursor:pointer;margin-bottom:12px;">👆 ورود با اثر انگشت / چهره</button>
     <div style="color:#475569;font-size:10px;margin:8px 0;">— یا پین‌کد پشتیبان —</div>
     <input type="password" id="vault-pin" inputmode="numeric" placeholder="••••" style="width:100%;background:#030507;border:1px solid #334155;color:#fff;padding:11px;border-radius:8px;font-size:18px;text-align:center;letter-spacing:6px;margin-bottom:12px;outline:none;">
-    <button id="vault-unlock" style="width:100%;background:#10b981;color:#022c22;border:0;padding:12px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;">ورود با پین‌کد</button>
+    <button type="button" id="vault-unlock" style="width:100%;background:#10b981;color:#022c22;border:0;padding:12px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;">ورود با پین‌کد</button>
   </div>
 </div>
 
 <header id="hud">
-  <span class="cell"><span class="k">BUILD:</span><span class="v">v12.5-FULL-AUTONOMOUS</span></span>
+  <span class="cell"><span class="k">BUILD:</span><span class="v">v12.5-CLEAN-MASTER</span></span>
   <span class="cell"><span class="k">SIG:</span><span class="v" id="hSig">idle</span></span>
   <span class="cell"><span class="k">DC:</span><span class="v" id="hDc">–</span></span>
   <span class="cell"><span class="k">KEY:</span><span class="v" id="hKey">–</span></span>
   <span class="cell"><span class="k">TX:</span><span class="v" id="hTx">0</span></span>
   <span class="cell"><span class="k">RX:</span><span class="v" id="hRx">0</span></span>
-<button onclick="_openGapModal()" title="گزارش کمبود یا درخواست قابلیت جدید" style="background:#f59e0b;color:#000;border:0;border-radius:3px;padding:2px 6px;font-weight:bold;cursor:pointer;">💡 ارتقا</button>
-<button onclick="_panicWipe()" title="پاکسازی اضطراری حافظه" style="background:#ff5a5a;color:#000;border:0;border-radius:3px;padding:2px 6px;font-weight:bold;cursor:pointer;">☢️</button>
-<span class="cell"><span class="k">AI:</span><span class="v" id="hAi" style="color:#c084fc;">ACTIVE</span></span>
-<span class="cell"><span class="k">W-ENG:</span><span class="v" id="hWkr" style="color:#38bdf8;">READY</span></span>
-<span class="cell"><span class="k">MATH-OPT:</span><span class="v" id="hMath" style="color:#f472b6;">TUNED</span></span>
-<span class="cell"><span class="k">AEGIS:</span><span class="v" id="hAegis" style="color:#10b981;">SHIELDED</span></span>
+  <span class="cell"><span class="k">AEGIS:</span><span class="v" style="color:#10b981;">SHIELDED</span></span>
+  <button type="button" onclick="_panicWipe()" style="background:#ef4444;color:#fff;border:0;border-radius:4px;padding:3px 7px;font-weight:bold;cursor:pointer;">☢️</button>
 </header>
 
 <div id="connect-panel">
   <div style="display:flex;justify-content:space-between;align-items:center;">
-    <span style="font-weight:700;color:#3ee;">شبکه خودکار حاکمیتی (Zero-Touch)</span>
-    <span id="peer-badge" style="background:#333;color:#ffb14a;padding:2px 8px;border-radius:10px;font-size:10px;">در انتظار همتا...</span>
+    <span style="font-weight:700;color:#38bdf8;">شبکه مش خودکار حاکمیتی</span>
+    <span id="peer-badge" style="background:#333;color:#fbbf24;padding:2px 8px;border-radius:10px;font-size:10px;">آماده‌سازی...</span>
   </div>
-  <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
-    <input type="password" id="secret-channel" value="nexus-sovereign-key" placeholder="کلید کانال مخفی" style="flex:1;max-width:none;font-size:12px;padding:7px;letter-spacing:1px;">
-    <button id="b-auto-sync" style="background:#4be07a;color:#000;max-width:95px;padding:7px;font-size:12px;">همگام‌سازی</button>
+  <div style="display:flex;gap:6px;align-items:center;">
+    <input type="password" id="secret-channel" value="nexus-sovereign-key" placeholder="کلید کانال مخفی" style="flex:1;">
+    <button type="button" onclick="startAutonomousMesh()" style="background:#10b981;color:#022c22;padding:8px 12px;">همگام‌سازی</button>
   </div>
 </div>
 
 <pre id="log-box"></pre>
 
 <div id="chat-panel">
-  <div style="color:#00ff66;font-weight:700;text-align:center;letter-spacing:1px;">◈ SOVEREIGN CHAT · 296B ENVELOPE ◈</div>
-  <div id="av-box" style="display:none; margin:4px 0; background:#000; border:1px solid #333; border-radius:6px; padding:6px; text-align:center;">
-    <video id="remote-vid" autoplay playsinline style="width:100%; max-height:220px; background:#111; border-radius:4px;"></video>
-    <video id="local-vid" autoplay muted playsinline style="width:75px; height:55px; position:relative; margin-top:-60px; float:right; border:1px solid #2eb85c; border-radius:4px; background:#000;"></video>
-    <div style="clear:both; margin-top:6px;">
-      <button onclick="_endCall()" style="background:#e53e3e; color:#fff; border:none; padding:5px 14px; border-radius:4px; font-weight:bold; cursor:pointer; font-family:inherit;">📵 قطع تماس</button>
+  <div style="color:#10b981;font-weight:700;text-align:center;font-size:11px;">◈ SOVEREIGN MESH · AES-GCM-256 ◈</div>
+  <div id="av-box" style="display:none;background:#000;border:1px solid #334155;border-radius:8px;padding:6px;text-align:center;">
+    <video id="remote-vid" autoplay playsinline style="width:100%;max-height:220px;background:#111;border-radius:6px;"></video>
+    <video id="local-vid" autoplay muted playsinline style="width:75px;height:55px;position:relative;margin-top:-60px;float:right;border:1px solid #10b981;border-radius:4px;background:#000;"></video>
+    <div style="clear:both;margin-top:6px;">
+      <button type="button" onclick="_endCall()" style="background:#ef4444;color:#fff;border:none;padding:6px 14px;border-radius:6px;font-weight:bold;cursor:pointer;">📵 قطع تماس</button>
     </div>
   </div>
-  <div style="display:flex; gap:6px;">
-    <button onclick="_startCall(false)" style="flex:1; background:#2b6cb0; color:#fff; border:none; padding:7px; border-radius:4px; cursor:pointer; font-weight:bold; font-family:inherit;">📞 تماس صوتی</button>
-    <button onclick="_startCall(true)" style="flex:1; background:#2f855a; color:#fff; border:none; padding:7px; border-radius:4px; cursor:pointer; font-weight:bold; font-family:inherit;">📹 تماس تصویری</button>
+  <div style="display:flex;gap:6px;">
+    <button type="button" onclick="_startCall(false)" style="flex:1;background:#2563eb;color:#fff;border:none;padding:8px;border-radius:6px;font-weight:bold;cursor:pointer;">📞 تماس صوتی</button>
+    <button type="button" onclick="_startCall(true)" style="flex:1;background:#059669;color:#fff;border:none;padding:8px;border-radius:6px;font-weight:bold;cursor:pointer;">📹 تماس تصویری</button>
   </div>
   <div id="chat-log"></div>
   <div id="chat-input-row">
-    <input type="text" id="chat-input" placeholder="پیام محرمانه..." maxlength="120" autocomplete="off">
-    <button id="chat-send">➤ ارسال</button>
-    <input type="file" id="nexus_file_input" multiple style="display:none;" onchange="transmitSovereignFile(this.files); this.value='';">
-    <button onclick="document.getElementById('nexus_file_input').click()" style="background:#2eb85c;color:#fff;border:0;border-radius:4px;padding:8px 14px;cursor:pointer;font-weight:700;font-family:inherit;">📎 File</button>
-    <button id="b-voice-note" onclick="_toggleVoiceNote()" style="background:#d69e2e;color:#000;border:0;border-radius:4px;padding:8px 12px;cursor:pointer;font-weight:700;font-family:inherit;">🎤</button>
+    <input type="text" id="chat-input" placeholder="پیام محرمانه یا دستور /ai یا /create..." autocomplete="off">
+    <button type="button" id="chat-send">➤</button>
+    <input type="file" id="nexus_file_input" style="display:none;" onchange="transmitSovereignFile(this.files); this.value='';">
+    <button type="button" onclick="document.getElementById('nexus_file_input').click()" style="background:#0284c7;color:#fff;border:0;border-radius:8px;padding:10px 12px;cursor:pointer;font-weight:bold;">📎</button>
+    <button type="button" id="b-voice-note" onclick="_toggleVoiceNote()" style="background:#d97706;color:#fff;border:0;border-radius:8px;padding:10px 12px;cursor:pointer;font-weight:bold;">🎤</button>
   </div>
 </div>
 
 <script>
 'use strict';
-const PKT_BYTES = 296, PKT_OFF_FLAGS = 4, PKT_OFF_SRC = 5, PKT_OFF_BODY = 8;
-const NF_EXCHANGE = 0x10, NF_CHAT = 0x20, NF_ENCRYPTED = 0x80;
-const NF_FILE = 0x40;            
-const NF_FILE_META = 0x48;       
-
-let _txCount = 0, _rxCount = 0;
-let _dcState = 'idle', _sigState = 'idle';
-let _dataChannel = null;
-let _selfKeyPair = null, _sessionKey = null;
-let _keySent = false;
-const _myNodeId = Math.floor(Math.random() * 0xFFFFFF);
-
 const el = id => document.getElementById(id);
-function log(msg) { el('log-box').textContent += msg + '\n'; el('log-box').scrollTop = el('log-box').scrollHeight; }
-
-function updateHUD() {
-  el('hSig').textContent = _sigState;
-  el('hDc').textContent = _dcState;
-  el('hDc').style.color = _dcState === 'open' ? 'var(--ok)' : 'var(--hi)';
-  el('hKey').textContent = _sessionKey ? 'READY' : 'none';
-  el('hKey').style.color = _sessionKey ? 'var(--ok)' : 'var(--hi)';
-  el('hTx').textContent = _txCount;
-  el('hRx').textContent = _rxCount;
+function log(msg) {
+  const b = el('log-box');
+  if (b) { b.textContent += msg + '\n'; b.scrollTop = b.scrollHeight; }
 }
 
-function sendFrameSafe(frame) {
-  if (!_dataChannel) return;
-  let binary = '';
-  const bytes = new Uint8Array(frame);
-  const len = bytes.byteLength;
-  for (let i = 0; i < len; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  _dataChannel.send(btoa(binary));
-}
-
-async function initCrypto() {
-  if (_selfKeyPair) return;
-  if (!window.crypto || !window.crypto.subtle) {
-    log("ERROR: Web Crypto API is disabled!"); return;
-  }
-  try {
-    _selfKeyPair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey', 'deriveBits']);
-    log('[Crypto] ECDH keypair generated');
-  } catch(e) { log('[Crypto] Init error: ' + e.message); }
-}
-
-async function deriveSessionKey(remotePubRaw) {
-  try {
-    const remoteKey = await crypto.subtle.importKey('raw', remotePubRaw, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
-    const sharedBits = await crypto.subtle.deriveBits({ name: 'ECDH', public: remoteKey }, _selfKeyPair.privateKey, 256);
-    const hkdfKey = await crypto.subtle.importKey('raw', sharedBits, 'HKDF', false, ['deriveKey']);
-    _sessionKey = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: new TextEncoder().encode('NEXUS-v1') }, hkdfKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-    log('[Crypto] Session key established');
-    updateHUD();
-  } catch(e) { log('[Crypto] Key derivation error: ' + e.message); }
-}
-
-async function sendMyKey() {
-  if (_keySent || _dcState !== 'open' || !_selfKeyPair) return;
-  _keySent = true;
-  const rawPub = await crypto.subtle.exportKey('raw', _selfKeyPair.publicKey);
-  const frame = new Uint8Array(PKT_BYTES);
-  frame[PKT_OFF_FLAGS] = NF_EXCHANGE;
-  frame.set(new Uint8Array(rawPub), PKT_OFF_BODY);
-  sendFrameSafe(frame);
-  log('[XCHG] Public key sent');
-}
-
-async function encryptMessage(text) {
-  const u8 = new TextEncoder().encode(text);
-  const frame = new Uint8Array(PKT_BYTES);
-  frame[PKT_OFF_FLAGS] = NF_CHAT | NF_ENCRYPTED;
-  frame[PKT_OFF_SRC] = _myNodeId & 0xFF;
-  frame.set(u8, PKT_OFF_BODY);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const body = frame.slice(PKT_OFF_BODY, PKT_OFF_BODY + 256);
-  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, tagLength: 128 }, _sessionKey, body));
-  const out = new Uint8Array(PKT_BYTES);
-  out.set(frame); out.set(cipher.slice(0, 256), PKT_OFF_BODY);
-  out.set(iv, 264); out.set(cipher.slice(256, 272), 276);
-  return out;
-}
-
-async function decryptMessage(frame) {
-  try {
-    const iv = frame.slice(264, 276);
-    const combined = new Uint8Array(272);
-    combined.set(frame.slice(PKT_OFF_BODY, PKT_OFF_BODY + 256), 0);
-    combined.set(frame.slice(276, 292), 256);
-    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, tagLength: 128 }, _sessionKey, combined);
-    const u8 = new Uint8Array(plain);
-    let len = 0; while(len < u8.length && u8[len] !== 0) len++;
-    return new TextDecoder().decode(u8.slice(0, len));
-  } catch(e) { return null; }
-}
-
-function logChat(msg, type) {
-  const div = document.createElement('div');
-  div.className = 'msg ' + type;
-  div.textContent = type === 'sent' ? '▶ ' + msg : (type === 'received' ? '◀ ' + msg : msg);
-  el('chat-log').appendChild(div);
-  el('chat-log').scrollTop = el('chat-log').scrollHeight;
-}
-
-function setupPeerConnection(conn) {
-  _dataChannel = conn;
-  _sigState = 'connected'; updateHUD();
-  log('[Peer] Connection established.');
-
-  conn.on('data', async (data) => {
-    try {
-      let frame;
-      if (typeof data === 'string') {
-        const binary = atob(data);
-        frame = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-          frame[i] = binary.charCodeAt(i);
-        }
-      } else if (data instanceof Blob) {
-        frame = new Uint8Array(await data.arrayBuffer());
-      } else if (data instanceof ArrayBuffer) {
-        frame = new Uint8Array(data);
-      } else if (data instanceof Uint8Array) {
-        frame = data;
-      } else { log('[RX] Unknown data format'); return; }
-
-      if (frame.length !== PKT_BYTES) {
-        log('[RX] Invalid frame size: ' + frame.length); return;
-      }
-      
-      const flags = frame[PKT_OFF_FLAGS];
-      if (flags === NF_EXCHANGE) {
-        log('[XCHG] Received public key!');
-        if (!_sessionKey) {
-          await deriveSessionKey(frame.slice(PKT_OFF_BODY, PKT_OFF_BODY + 65));
-        }
-        // The Magic Fix: Reply immediately if we haven't sent our key yet!
-        if (!_keySent) {
-          await sendMyKey(); 
-        }
-      } else if (flags & NF_ENCRYPTED) {
-        if ((flags & NF_FILE) !== 0) {
-          const plain = await _decryptBody(frame);
-          if ((flags & NF_FILE_META) === NF_FILE_META) {
-            _handleIncomingFileMeta(plain);
-          } else {
-            handleIncomingFileChunk(plain);
-          }
-          return;
-        }
-        const text = await decryptMessage(frame);
-        if (text) { _rxCount++; logChat(text, 'received'); updateHUD(); }
-      }
-    } catch(e) { log('[RX] Error: ' + e.message); }
-  });
-
-  const onOpen = async () => {
-    if (_dcState === 'open') return;
-    _dcState = 'open'; updateHUD();
-    log('[DC] OPEN!');
-    logChat('اتصال برقرار شد! در حال تبادل کلید...', 'sys');
-
-    await initCrypto();
-    
-    // Fallback: If no key received after 1s, send ours
-    setTimeout(async () => {
-      await sendMyKey();
-    }, 1000); 
-  };
-
-  if (conn.open) { onOpen(); } else { conn.on('open', onOpen); }
-
-  conn.on('close', () => {
-    _dcState = 'closed'; _sigState = 'idle'; updateHUD();
-    log('[DC] CLOSED');
-  });
-}
-
-async function sendSovereignChatMessage(text) {
-  if (!_sessionKey || !_dataChannel || _dcState !== 'open') {
-    logChat('دسترسی ندارید: ابتدا وصل شوید', 'sys'); return;
-  }
-  const enc = await encryptMessage(text);
-  sendFrameSafe(enc);
-  _txCount++; logChat(text, 'sent'); updateHUD();
-}
-
-// PHASE 12 FILE TRANSFER
-const FILE_CHUNK_PAYLOAD = 250;
-const FILE_MAX_BYTES     = Number.MAX_SAFE_INTEGER;
-const _incomingFiles     = new Map();
-let   _nextOutgoingFileId = 1;
-
-function _allocFileId() {
-  const id = _nextOutgoingFileId;
-  _nextOutgoingFileId = (_nextOutgoingFileId % 254) + 1;
-  return id;
-}
-
-async function _encryptFrame(flags, plainBody256) {
-  const frame = new Uint8Array(PKT_BYTES);
-  frame[0] = 0x4E; frame[1] = 0x58;
-  frame[PKT_OFF_FLAGS] = flags;
-  frame[PKT_OFF_SRC]   = (_myNodeId || 0) & 0xFF;
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const cipher = new Uint8Array(await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv, tagLength: 128 }, _sessionKey, plainBody256));
-  frame.set(cipher.slice(0, 256), PKT_OFF_BODY);
-  frame.set(iv, 264);
-  frame.set(cipher.slice(256, 272), 276);
-  return frame;
-}
-
-async function _decryptBody(frame) {
-  const iv = frame.slice(264, 276);
-  const combined = new Uint8Array(272);
-  combined.set(frame.slice(PKT_OFF_BODY, PKT_OFF_BODY + 256), 0);
-  combined.set(frame.slice(276, 292), 256);
-  return new Uint8Array(await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv, tagLength: 128 }, _sessionKey, combined));
-}
-
-async function transmitSovereignFile(fileList) {
-  const file = fileList && fileList[0];
-  if (!file) return;
-  if (!_sessionKey || !_dataChannel || _dcState !== 'open') {
-    logChat('دسترسی ندارید: ابتدا وصل شوید', 'sys'); return;
-  }
-  if (file.size === 0) {
-    logChat('فایل خالی است', 'sys'); return;
-  }
-
-  const fileId      = _allocFileId();
-  const totalChunks = Math.ceil(file.size / FILE_CHUNK_PAYLOAD);
-  const MACRO_BLOCK = 1024 * 1024; // خواندن بلوک‌های ۱ مگابایتی از دیسک برای جلوگیری از پر شدن رم گوشی
-
-  const metaJson = JSON.stringify({
-    n: file.name.slice(0, 80),
-    t: (file.type || 'application/octet-stream').slice(0, 50),
-    s: file.size, c: totalChunks, i: fileId
-  });
-  const metaBytes = new TextEncoder().encode(metaJson);
-  const metaPlain = new Uint8Array(256);
-  metaPlain[0] = metaBytes.length & 0xFF;
-  metaPlain[1] = (metaBytes.length >> 8) & 0xFF;
-  metaPlain.set(metaBytes, 2);
-
-  sendFrameSafe(await _encryptFrame(NF_FILE_META | NF_ENCRYPTED, metaPlain));
-  const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
-  logChat(`⇪ استریم پرسرعت: ${file.name} (${sizeMB} MB · ${totalChunks} قطعه)`, 'sys');
-
-  let globalChunkIdx = 0;
-  for (let blockStart = 0; blockStart < file.size; blockStart += MACRO_BLOCK) {
-    const blockEnd = Math.min(file.size, blockStart + MACRO_BLOCK);
-    // خواندن مستقیم فقط ۱ مگابایت از فایل روی حافظه گوشی
-    const sliceBuf = new Uint8Array(await file.slice(blockStart, blockEnd).arrayBuffer());
-
-    for (let offset = 0; offset < sliceBuf.length; offset += FILE_CHUNK_PAYLOAD) {
-      const len = Math.min(FILE_CHUNK_PAYLOAD, sliceBuf.length - offset);
-      const plain = new Uint8Array(256);
-      plain[0] = fileId;
-      plain[1] = globalChunkIdx & 0xFF;
-      plain[2] = (globalChunkIdx >> 8) & 0xFF;
-      plain[3] = totalChunks & 0xFF;
-      plain[4] = (totalChunks >> 8) & 0xFF;
-      plain[5] = len;
-      plain.set(sliceBuf.subarray(offset, offset + len), 6);
-
-      sendFrameSafe(await _encryptFrame(NF_FILE | NF_ENCRYPTED, plain));
-      _txCount++;
-      globalChunkIdx++;
-
-      // کنترل جریان توربو (Adaptive Backpressure)
-      if ((globalChunkIdx & 63) === 0) {
-        const dc = _dataChannel.dataChannel;
-        if (dc && dc.bufferedAmount > 512 * 1024) {
-          await new Promise(r => setTimeout(r, 15));
-        } else {
-          await new Promise(r => setTimeout(r, 1));
-        }
-        updateHUD();
-      }
-    }
-  }
-  updateHUD();
-  logChat(`✓ استریم کامل شد: ${file.name} (${sizeMB} MB)`, 'sys');
-}
-
-function _handleIncomingFileMeta(plain) {
-  const len = plain[0] | (plain[1] << 8);
-  let meta;
-  try { meta = JSON.parse(new TextDecoder().decode(plain.slice(2, 2 + len))); }
-  catch (e) { logChat('[!] متادیتای فایل معیوب', 'sys'); return; }
-  _incomingFiles.set(meta.i, {
-    name: meta.n, mime: meta.t,
-    buffer: new Uint8Array(meta.s),
-    total: meta.c, received: 0, done: false
-  });
-  logChat(`⇩ دریافت: ${meta.n} (${meta.s}B · ${meta.c} قطعه)`, 'sys');
-}
-
-async function handleIncomingFileChunk(plain) {
-  const fileId      = plain[0];
-  const chunkIdx    = plain[1] | (plain[2] << 8);
-  const totalChunks = plain[3] | (plain[4] << 8);
-  const payloadLen  = plain[5];
-
-  const state = _incomingFiles.get(fileId);
-  if (!state || state.done) return;
-
-  const offset = chunkIdx * FILE_CHUNK_PAYLOAD;
-  if (offset + payloadLen > state.buffer.length) {
-    _incomingFiles.delete(fileId); return;
-  }
-  state.buffer.set(plain.subarray(6, 6 + payloadLen), offset);
-  state.received++;
-  state.total = totalChunks;
-  _rxCount++;
-
-  if (state.received === totalChunks) {
-    state.done = true;
-    const finalBytes = await _smartDecompressBuffer(state.buffer);
-    const blob = new Blob([finalBytes], { type: state.mime });
-    const url  = URL.createObjectURL(blob);
-    const div  = document.createElement('div');
-    div.className = 'msg sys';
-    if (state.mime && state.mime.startsWith('video/')) {
-      const vid = document.createElement('video');
-      vid.controls = true; vid.playsInline = true; vid.src = url;
-      vid.style.maxWidth = '100%'; vid.style.maxHeight = '220px'; vid.style.borderRadius = '8px';
-      div.appendChild(vid);
-    } else if (/\.(glb|gltf|obj|stl|fbx)$/i.test(state.name) || state.mime === 'model/3d-compressed') {
-      const a = document.createElement('a');
-      a.href = url; a.download = state.name;
-      a.style.color = '#c084fc'; a.style.fontWeight = 'bold';
-      a.textContent = `🧊 دریافت مدل سه‌بعدی بهینه‌شده: ${state.name}`;
-      div.appendChild(a);
-    } else if (state.mime === 'application/pdf') {
-      const a = document.createElement('a');
-      a.href = url; a.target = '_blank';
-      a.style.color = '#38bdf8'; a.style.fontWeight = 'bold';
-      a.textContent = `📄 مشاهده و دانلود سند PDF: ${state.name}`;
-      div.appendChild(a);
-    } else if (state.mime && state.mime.startsWith('audio/')) {
-      const aud = document.createElement('audio');
-      aud.controls = true; aud.src = url;
-      aud.style.maxWidth = '100%'; aud.style.height = '32px';
-      div.appendChild(aud);
-    } else if (state.mime && state.mime.startsWith('image/')) {
-      const img = document.createElement('img');
-      img.src = url; img.style.maxWidth = '180px'; img.style.borderRadius = '6px'; img.style.margin = '4px auto';
-      div.appendChild(img);
-    } else {
-      const a = document.createElement('a');
-      a.href = url; a.download = state.name;
-      a.style.color = '#3ee'; a.style.fontWeight = 'bold';
-      a.textContent = `⬇ دانلود ${state.name}`;
-      div.appendChild(document.createTextNode('✓ دریافت کامل — '));
-      div.appendChild(a);
-    }
-    el('chat-log').appendChild(div);
-    el('chat-log').scrollTop = el('chat-log').scrollHeight;
-    _incomingFiles.delete(fileId);
-  }
-  if (state.received % 64 === 0) updateHUD();
-}
-
-// Master Sovereign Engine: Auto-Discovery + STUN + Heartbeat + Beep + WakeLock
-const PEER_CONFIG = {
-  debug: 1,
-  config: {
-    iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:global.stun.twilio.com:3478' }
-    ],
-    iceCandidatePoolSize: 4
-  }
-};
-
-let _autoTimer = null, _hbTimer = null, _lastPong = 0;
-let _activeCall = null, _localStream = null, _wakeLock = null;
-
-function _playNotifyTone(freq = 660) {
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + 0.18);
-  } catch(e) {}
-}
-
-async function _requestWakeLock() {
-  try { if ('wakeLock' in navigator) _wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
-}
-function _releaseWakeLock() {
-  if (_wakeLock) { try { _wakeLock.release(); } catch(e) {} _wakeLock = null; }
-}
-
-function _setBadge(text, bg, color) {
-  const b = el('peer-badge');
-  b.textContent = text; b.style.background = bg; b.style.color = color;
-}
-
-function _resetSessionState() {
-  if (_hbTimer) clearInterval(_hbTimer);
-  _dcState = 'idle'; _sigState = 'searching';
-  _sessionKey = null; _keySent = false; _dataChannel = null;
-  window._nxRemoteId = null;
-  updateHUD();
-}
-
-function _startHeartbeat(conn) {
-  if (_hbTimer) clearInterval(_hbTimer);
-  _lastPong = Date.now();
-  _hbTimer = setInterval(() => {
-    if (!conn || !conn.open) return;
-    if (Date.now() - _lastPong > 12000) {
-      log('[Watchdog] Peer timeout. Self-healing connection...');
-      try { conn.close(); } catch(e) {}
-      return;
-    }
-    try { conn.send('__NX_PING__'); } catch(e) {}
-  }, 4000);
-}
-
-const _rawSetup = setupPeerConnection;
-setupPeerConnection = function(conn) {
-  window._nxRemoteId = conn.peer;
-  const origOn = conn.on.bind(conn);
-  conn.on = function(event, cb) {
-    if (event === 'data') {
-      return origOn('data', (data) => {
-        if (data === '__NX_PING__') { _lastPong = Date.now(); try { conn.send('__NX_PONG__'); } catch(e) {} return; }
-        if (data === '__NX_PONG__') { _lastPong = Date.now(); return; }
-        cb(data);
-      });
-    }
-    return origOn(event, cb);
-  };
-
-  _rawSetup(conn);
-
-  conn.on('open', () => {
-    _setBadge('🟢 همتا متصل شد', '#1b431c', '#4be07a');
-    _playNotifyTone(780);
-    _startHeartbeat(conn);
-  });
-
-  conn.on('close', () => {
-    _setBadge('🔄 قطع شد · بازیابی...', '#4a2511', '#ffb14a');
-    _playNotifyTone(320);
-    log('[AutoMesh] Peer left. Zeroizing keys & re-arming...');
-    _endCall();
-    _resetSessionState();
-    if (_autoTimer) clearTimeout(_autoTimer);
-  if (typeof _radarTimer !== 'undefined' && _radarTimer) clearInterval(_radarTimer);
-    _autoTimer = setTimeout(startAutonomousMesh, 2500);
-  });
-};
-
-
-// تعریف قطعی جدول همتاها و توابع رمزنگاری مش چندنفره
-window._meshPeers = window._meshPeers || new Map();
-const _meshPeers = window._meshPeers;
-const MAX_SLOTS = 50;
-let _mySlot = -1;
-
-function _updateMeshBadge() {
-  const count = _meshPeers.size;
-  if (count > 0) {
-    _setBadge(`🟢 ${count} همتا آنلاین (Mesh)`, '#065f46', '#6ee7b7');
-    el('hDc').textContent = count + ' open';
-    el('hDc').style.color = 'var(--ok)';
-    let readyKeys = 0;
-    _meshPeers.forEach(p => { if (p.key) readyKeys++; });
-    el('hKey').textContent = readyKeys + '/' + count;
-    el('hKey').style.color = readyKeys === count ? 'var(--ok)' : 'var(--warn)';
-  } else {
-    _setBadge('🟡 آماده · در انتظار ورود اعضا', '#451a03', '#fbbf24');
-    el('hDc').textContent = 'idle';
-    el('hKey').textContent = 'none';
-  }
-}
-
-async function _derivePeerKey(peerId, remotePubRaw) {
-  const remoteKey = await crypto.subtle.importKey('raw', remotePubRaw, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
-  const sharedBits = await crypto.subtle.deriveBits({ name: 'ECDH', public: remoteKey }, _selfKeyPair.privateKey, 256);
-  const hkdfKey = await crypto.subtle.importKey('raw', sharedBits, 'HKDF', false, ['deriveKey']);
-  const aesKey = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: new TextEncoder().encode('NEXUS-v1') }, hkdfKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-  const entry = _meshPeers.get(peerId);
-  if (entry) { entry.key = aesKey; _updateMeshBadge(); }
-  log('[MeshCrypto] Key ready for ' + peerId.slice(-4));
-}
-
-async function _sendKeyToPeer(peerId) {
-  const entry = _meshPeers.get(peerId);
-  if (!entry || entry.keySent || !entry.conn.open || !_selfKeyPair) return;
-  entry.keySent = true;
-  const rawPub = await crypto.subtle.exportKey('raw', _selfKeyPair.publicKey);
-  const frame = new Uint8Array(PKT_BYTES);
-  frame[PKT_OFF_FLAGS] = NF_EXCHANGE;
-  frame.set(new Uint8Array(rawPub), PKT_OFF_BODY);
-  let bin = ''; for (let i = 0; i < frame.length; i++) bin += String.fromCharCode(frame[i]);
-  entry.conn.send(btoa(bin));
-}
-
-function _attachMeshConnection(conn) {
-  const pid = conn.peer;
-  if (_meshPeers.has(pid)) return;
-  _meshPeers.set(pid, { conn, key: null, keySent: false, lastPong: Date.now() });
-  window._nxRemoteId = pid;
-
-  const onOpen = async () => {
-    _playNotifyTone(780);
-    _updateMeshBadge();
-    log('[Mesh] Node joined: ' + pid.slice(-4));
-    await initCrypto();
-    setTimeout(() => _sendKeyToPeer(pid), 600);
-  };
-
-  if (conn.open) onOpen(); else conn.on('open', onOpen);
-
-  conn.on('data', async (data) => {
-    const entry = _meshPeers.get(pid);
-    if (!entry) return;
-    if (data === '__NX_PING__') { entry.lastPong = Date.now(); try { conn.send('__NX_PONG__'); } catch(e) {} return; }
-    if (data === '__NX_PONG__') { entry.lastPong = Date.now(); return; }
-
-    try {
-      if (typeof data !== 'string') return;
-      const bin = atob(data);
-      const frame = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) frame[i] = bin.charCodeAt(i);
-      if (frame.length !== PKT_BYTES) return;
-
-      const flags = frame[PKT_OFF_FLAGS];
-      if (flags === NF_EXCHANGE) {
-        if (!entry.key) await _derivePeerKey(pid, frame.slice(PKT_OFF_BODY, PKT_OFF_BODY + 65));
-        if (!entry.keySent) await _sendKeyToPeer(pid);
-      } else if ((flags & NF_ENCRYPTED) && entry.key) {
-        const prevKey = _sessionKey;
-        _sessionKey = entry.key;
-        if ((flags & NF_FILE) !== 0) {
-          const plain = await _decryptBody(frame);
-          if ((flags & NF_FILE_META) === NF_FILE_META) _handleIncomingFileMeta(plain);
-          else handleIncomingFileChunk(plain);
-        } else {
-          const text = await decryptMessage(frame);
-          if (text) { _rxCount++; logChat('[' + pid.slice(-4) + '] ' + text, 'received'); updateHUD(); }
-        }
-        _sessionKey = prevKey;
-      }
-    } catch(e) {}
-  });
-
-  conn.on('close', () => {
-    _meshPeers.delete(pid);
-    _playNotifyTone(320);
-    _updateMeshBadge();
-    log('[Mesh] Node left: ' + pid.slice(-4));
-  });
-}
-
-sendSovereignChatMessage = async function(text) {
-  let sentCount = 0;
-  for (const [pid, entry] of _meshPeers.entries()) {
-    if (entry.key && entry.conn.open) {
-      const prevKey = _sessionKey;
-      _sessionKey = entry.key;
-      const enc = await encryptMessage(text);
-      _sessionKey = prevKey;
-      let bin = ''; for (let i = 0; i < enc.length; i++) bin += String.fromCharCode(enc[i]);
-      entry.conn.send(btoa(bin));
-      sentCount++;
-    }
-  }
-  if (sentCount === 0) return logChat('هیچ همتایی در اتاق نیست', 'sys');
-  _txCount += sentCount; logChat(text, 'sent'); updateHUD();
-};
-
-let _radarTimer = null;
-
-
-// بازگردانی کامل موتور تماس صوتی و تصویری P2P + قفل بیدارماندن صفحه (WakeLock)
-let _activeCall = null, _localStream = null, _wakeLock = null;
-
-async function _requestWakeLock() {
-  try { if ('wakeLock' in navigator) _wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
-}
-function _releaseWakeLock() {
-  if (_wakeLock) { try { _wakeLock.release(); } catch(e) {} _wakeLock = null; }
-}
-
-function _bindCallEvents(p) {
-  if (!p) return;
-  p.on('call', async (call) => {
-    log('[AV] تماس ورودی دریافت شد...');
-    if (typeof _playNotifyTone === 'function') _playNotifyTone(880);
-    try {
-      const hasVid = confirm('تماس ورودی! با تصویر پاسخ می‌دهید؟ (Cancel برای فقط صدا)');
-      _localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: hasVid ? { width: { ideal: 480 }, frameRate: { ideal: 15 } } : false });
-      if (hasVid && el('local-vid')) el('local-vid').srcObject = _localStream;
-      if (el('av-box')) el('av-box').style.display = 'block';
-      await _requestWakeLock();
-      call.answer(_localStream);
-      _setupMediaStream(call);
-    } catch (e) { log('[AV] خطای دسترسی دوربین/میکروفون: ' + e.message); }
-  });
-}
-
-async function _startCall(withVideo) {
-  let targetId = window._nxRemoteId;
-  if (!targetId && typeof _meshPeers !== 'undefined' && _meshPeers.size > 0) {
-    targetId = _meshPeers.keys().next().value;
-  }
-  if (!window._nxPeer || !targetId) {
-    return logChat('هنوز همتایی به کانال وارد نشده است', 'sys');
-  }
-  log('[AV] در حال برقراری تماس با ' + targetId.slice(-4) + '...');
-  try {
-    _localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo ? { width: { ideal: 480 }, frameRate: { ideal: 15 } } : false });
-    if (withVideo && el('local-vid')) el('local-vid').srcObject = _localStream;
-    if (el('av-box')) el('av-box').style.display = 'block';
-    await _requestWakeLock();
-    const call = window._nxPeer.call(targetId, _localStream);
-    _setupMediaStream(call);
-  } catch (e) { log('[AV] خطای سخت‌افزار: ' + e.message); }
-}
-
-function _setupMediaStream(call) {
-  _activeCall = call;
-  call.on('stream', (remoteStream) => {
-    if (el('remote-vid')) el('remote-vid').srcObject = remoteStream;
-    log('[AV] ✓ ارتباط زنده صوتی/تصویری برقرار شد.');
-  });
-  call.on('close', _endCall);
-  call.on('error', _endCall);
-}
-
-function _endCall() {
-  if (_activeCall) { try { _activeCall.close(); } catch(e) {} _activeCall = null; }
-  if (_localStream) { _localStream.getTracks().forEach(t => t.stop()); _localStream = null; }
-  if (el('av-box')) el('av-box').style.display = 'none';
-  _releaseWakeLock();
-}
-
-async function startAutonomousMesh() {
-  try {
-  if (_autoTimer) clearTimeout(_autoTimer);
-  if (typeof _radarTimer !== 'undefined' && _radarTimer) clearInterval(_radarTimer);
-  if (_radarTimer) clearInterval(_radarTimer);
-  _meshPeers.forEach(p => { try { p.conn.close(); } catch(e) {} });
-  _meshPeers.clear();
-  if (window._nxPeer && !window._nxPeer.destroyed) { try { window._nxPeer.destroy(); } catch(e) {} }
-
-  _setBadge('🔍 جستجوی جایگاه در مش...', '#1e2b33', '#3ee');
-  const rawSecret = (el('secret-channel').value || 'nexus-sovereign-key').trim();
-  const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawSecret));
-  const baseHash = Array.from(new Uint8Array(hashBuf)).slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
-
-  let slot = 1;
-  function tryClaimSlot() {
-    if (slot > MAX_SLOTS) { _recordCapabilityGap('MESH_CAPACITY_FULL', 'Room exceeded 5 concurrent peers'); _autoTimer = setTimeout(startAutonomousMesh, 5000); return; }
-    const myId = `nx3-${baseHash}-s${slot}`;
-    const peer = new Peer(myId, PEER_CONFIG);
-    window._nxPeer = peer;
-    _bindCallEvents(peer);
-
-    peer.on('open', () => {
-      _mySlot = slot;
-      _sigState = 'mesh-s' + slot; updateHUD();
-      _updateMeshBadge();
-      log(`[Mesh] Active on Slot #${slot}. Scanning lower slots...`);
-
-      const scanAndConnect = () => {
-        if (!window._nxPeer || window._nxPeer.destroyed) return;
-        // قانون ضدتداخل: هر اسلات فقط به اسلات‌های کوچک‌تر از خودش متصل می‌شود
-        for (let s = 1; s < _mySlot; s++) {
-          const targetId = `nx3-${baseHash}-s${s}`;
-          if (!_meshPeers.has(targetId)) {
-            const conn = peer.connect(targetId, { reliable: true });
-            conn.on('error', () => { _meshPeers.delete(targetId); _updateMeshBadge(); });
-            _attachMeshConnection(conn);
-          }
-        }
-      };
-
-      scanAndConnect();
-      _radarTimer = setInterval(scanAndConnect, 6000);
-    });
-
-    peer.on('connection', (conn) => {
-      log(`[Mesh] Incoming connection from ${conn.peer.slice(-2)}`);
-      _attachMeshConnection(conn);
-    });
-
-    peer.on('error', (err) => {
-      if (err.type === 'unavailable-id') {
-        try { peer.destroy(); } catch(e) {}
-        slot++;
-        tryClaimSlot();
-      } else if (err.type === 'peer-unavailable') {
-        // اسلات مقصد هنوز خالی است؛ مشکلی نیست و رادار بعداً دوباره چک می‌کند
-      } else {
-        log('[Mesh] Network notice: ' + err.type);
-      }
-    });
-  }
-  tryClaimSlot();
-  } catch(err) { log('[Mesh Crash] ' + err.message); }
-}
-
-
-// NEXUS v4.0 Step 1: Encrypted Local History + Push-to-Talk Voice Notes
-let _vaultCryptoKey = null, _chatHistory = [];
-let _vnRecorder = null, _vnChunks = [], _vnRecording = false;
-
-async function _initVaultCrypto(pin) {
-  const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('NX-LOCAL-DB-' + pin));
-  _vaultCryptoKey = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
-}
-
-async function _saveEncryptedHistory() {
-  if (!_vaultCryptoKey) return;
-  try {
-    const data = new TextEncoder().encode(JSON.stringify(_chatHistory.slice(-60)));
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const enc = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, _vaultCryptoKey, data));
-    const packed = new Uint8Array(12 + enc.length);
-    packed.set(iv, 0); packed.set(enc, 12);
-    let bin = ''; for (let i = 0; i < packed.length; i++) bin += String.fromCharCode(packed[i]);
-    localStorage.setItem('nx_enc_history', btoa(bin));
-  } catch(e) {}
-}
-
-async function _loadEncryptedHistory() {
-  if (!_vaultCryptoKey) return;
-  const b64 = localStorage.getItem('nx_enc_history');
-  if (!b64) return;
-  try {
-    const bin = atob(b64);
-    const packed = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) packed[i] = bin.charCodeAt(i);
-    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: packed.slice(0, 12) }, _vaultCryptoKey, packed.slice(12));
-    _chatHistory = JSON.parse(new TextDecoder().decode(plain));
-    _chatHistory.forEach(item => _renderChatDOM(item.msg, item.type));
-    if (_chatHistory.length) log('[VaultDB] Restored ' + _chatHistory.length + ' encrypted messages.');
-  } catch(e) { log('[VaultDB] History decrypt skipped.'); }
-}
-
-function _renderChatDOM(msg, type) {
-  const div = document.createElement('div');
-  div.className = 'msg ' + type;
-  div.textContent = type === 'sent' ? '▶ ' + msg : (type === 'received' ? '◀ ' + msg : msg);
-  el('chat-log').appendChild(div);
-  el('chat-log').scrollTop = el('chat-log').scrollHeight;
-}
-
-logChat = function(msg, type) {
-  _renderChatDOM(msg, type);
-  if (type === 'sent' || type === 'received') {
-    _chatHistory.push({ msg, type, t: Date.now() });
-    _saveEncryptedHistory();
-  }
-};
-
-async function _toggleVoiceNote() {
-  const btn = el('b-voice-note');
-  if (!_vnRecording) {
-    if (_meshPeers.size === 0) return logChat('هیچ همتایی در اتاق نیست', 'sys');
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      _vnChunks = [];
-      _vnRecorder = new MediaRecorder(stream);
-      _vnRecorder.ondataavailable = e => { if (e.data.size > 0) _vnChunks.push(e.data); };
-      _vnRecorder.onstop = async () => {
-        stream.getTracks().forEach(t => t.stop());
-        const blob = new Blob(_vnChunks, { type: 'audio/webm' });
-        const file = new File([blob], 'voice_' + Date.now() + '.webm', { type: 'audio/webm' });
-        const url = URL.createObjectURL(blob);
-        const div = document.createElement('div');
-        div.className = 'msg sent';
-        const aud = document.createElement('audio');
-        aud.controls = true; aud.src = url; aud.style.maxWidth = '100%'; aud.style.height = '32px';
-        div.appendChild(aud);
-        el('chat-log').appendChild(div);
-        el('chat-log').scrollTop = el('chat-log').scrollHeight;
-        await transmitSovereignFile([file]);
-      };
-      _vnRecorder.start();
-      _vnRecording = true;
-      btn.style.background = '#e53e3e'; btn.style.color = '#fff'; btn.textContent = '⏹';
-    } catch(e) { log('[Voice] خطای میکروفون: ' + e.message); }
-  } else {
-    _vnRecorder.stop();
-    _vnRecording = false;
-    btn.style.background = '#d69e2e'; btn.style.color = '#000'; btn.textContent = '🎤';
-  }
-}
-
+// ۱. سیستم احراز هویت بیومتریک و پین‌کد ضدخطا
 async function _hashPin(pin) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('NX-VAULT-' + pin));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 function _panicWipe() {
-  try {
-    _endCall();
-    if (typeof _radarTimer !== 'undefined' && _radarTimer) clearInterval(_radarTimer);
-    _meshPeers.forEach(p => { try { p.conn.close(); } catch(e) {} });
-    _meshPeers.clear();
-    if (window._nxPeer) window._nxPeer.destroy();
-    el('chat-log').innerHTML = '';
-    el('log-box').textContent = '';
-    localStorage.removeItem('nx_vault_hash');
-    localStorage.removeItem('nx_bio_cred');
-    localStorage.removeItem('nx_enc_history');
-    localStorage.removeItem('nx_cog_profile');
-    localStorage.removeItem('nx_psy_graph');
-    location.reload();
-  } catch(e) { location.reload(); }
+  localStorage.clear();
+  location.reload();
 }
 
-
-
-async function _completeVaultOpen(secretSeed) {
+async function _completeVaultOpen(seed) {
   document.body.classList.remove('locked');
-  const vs = el('vault-screen'); if (vs) vs.remove();
-  try {
-    if (typeof _initVaultCrypto === 'function') {
-      await _initVaultCrypto(secretSeed);
-      await _loadEncryptedHistory();
-    }
-  } catch (e) { console.warn('VaultDB skip:', e); }
-  try {
-    await initCrypto();
-    log('[Vault] Verified. Booting NEXUS v4.5 Mesh...');
-    if (typeof startAutonomousMesh === 'function') {
-      log('[System] Calling startAutonomousMesh()...');
-      await startAutonomousMesh();
-    } else {
-      log('[CRITICAL] startAutonomousMesh function is missing!');
-    }
-  } catch (e) { log('[Boot Error] ' + e.message); }
+  const vs = el('vault-screen');
+  if (vs) vs.remove();
+  await initCrypto();
+  log('[Vault] Verified. Booting Clean Master v12.5...');
+  await startAutonomousMesh();
 }
 
-// سیستم احراز هویت بیومتریک دستگاه (اثر انگشت / تشخیص چهره)
 async function _handleBiometric() {
   const msgEl = el('vault-msg');
   if (!window.PublicKeyCredential) {
-    msgEl.style.color = '#ffb14a';
-    msgEl.textContent = 'مرورگر از بیومتریک پشتیبانی نمی‌کند؛ از پین‌کد استفاده کنید.';
+    msgEl.style.color = '#fbbf24';
+    msgEl.textContent = 'بیومتریک پشتیبانی نمی‌شود؛ از پین‌کد استفاده کنید.';
     return;
   }
   const savedCred = localStorage.getItem('nx_bio_cred');
   try {
     if (!savedCred) {
-      msgEl.style.color = '#3ee';
-      msgEl.textContent = 'در حال ثبت اثر انگشت / چهره در دستگاه...';
-      const challenge = crypto.getRandomValues(new Uint8Array(32));
-      const userId = crypto.getRandomValues(new Uint8Array(16));
+      msgEl.style.color = '#38bdf8';
+      msgEl.textContent = 'در حال ثبت اثر انگشت / چهره...';
       const cred = await navigator.credentials.create({
         publicKey: {
-          challenge,
-          rp: { name: 'NEXUS Sovereign Mesh', id: location.hostname || 'localhost' },
-          user: { id: userId, name: 'nexus-commander', displayName: 'NEXUS Commander' },
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          rp: { name: 'NEXUS Mesh', id: location.hostname || 'localhost' },
+          user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'commander', displayName: 'Commander' },
           pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
           authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
           timeout: 60000
@@ -997,13 +156,12 @@ async function _handleBiometric() {
       localStorage.setItem('nx_bio_cred', rawId);
       await _completeVaultOpen(rawId);
     } else {
-      msgEl.style.color = '#3ee';
-      msgEl.textContent = 'لطفاً اثر انگشت یا چهره خود را تایید کنید...';
+      msgEl.style.color = '#38bdf8';
+      msgEl.textContent = 'لطفاً اثر انگشت یا چهره را تایید کنید...';
       const rawBytes = Uint8Array.from(atob(savedCred), c => c.charCodeAt(0));
-      const challenge = crypto.getRandomValues(new Uint8Array(32));
       await navigator.credentials.get({
         publicKey: {
-          challenge,
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
           allowCredentials: [{ id: rawBytes, type: 'public-key' }],
           userVerification: 'required',
           timeout: 60000
@@ -1012,258 +170,16 @@ async function _handleBiometric() {
       await _completeVaultOpen(savedCred);
     }
   } catch (e) {
-    msgEl.style.color = '#ff5a5a';
-    msgEl.textContent = 'تایید بیومتریک لغو شد یا خطا داد؛ از پین‌کد استفاده کنید.';
+    msgEl.style.color = '#ef4444';
+    msgEl.textContent = 'تایید بیومتریک انجام نشد؛ با پین‌کد وارد شوید.';
   }
 }
-
-
-// NEXUS v5.0 Autonomous Self-Healing, Silent Update & Dead-Man Auto-Wipe
-let _failedAttempts = 0;
-let _idleWipeTimer = null;
-
-function _resetIdleWatchdog() {
-  if (_idleWipeTimer) clearTimeout(_idleWipeTimer);
-  // اگر به مدت ۳۰ دقیقه هیچ فعالیتی انجام نشود، کلیدهای نشست پاک شده و برنامه قفل می‌شود
-  _idleWipeTimer = setTimeout(() => {
-    log('[Security] Idle timeout reached. Locking & zeroizing keys...');
-    _endCall();
-    _meshPeers.forEach(p => { try { p.conn.close(); } catch(e) {} });
-    _meshPeers.clear();
-    location.reload();
-  }, 30 * 60 * 1000);
-}
-
-['click', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, _resetIdleWatchdog, { passive: true }));
-
-
-// NEXUS v5.2 Capability Gap Radar & Self-Evolution Telemetry
-window._detectedGaps = JSON.parse(localStorage.getItem('nx_detected_gaps') || '[]');
-
-function _recordCapabilityGap(category, detail) {
-  const entry = `[${new Date().toLocaleTimeString()}] [${category}] ${detail}`;
-  if (!window._detectedGaps.includes(entry)) {
-    window._detectedGaps.push(entry);
-    if (window._detectedGaps.length > 25) window._detectedGaps.shift();
-    localStorage.setItem('nx_detected_gaps', JSON.stringify(window._detectedGaps));
-    log('[GapRadar] Logged missing capability: ' + category);
-  }
-}
-
-// قلاب کردن خودکار محدودیت‌های فعلی سیستم به رادار کمبودها
-
-
-// NEXUS v6.0 Autonomous Self-Evolution & Behavioral Telemetry Sensors
-let _disconnectCount = 0;
-
-function _triggerAutoEvolution(gapCode, humanDesc, architectPrompt) {
-  _recordCapabilityGap(gapCode, humanDesc);
-  const toast = el('evo-toast');
-  const msgEl = el('evo-toast-msg');
-  const btnEl = el('evo-toast-btn');
-  if (!toast || !msgEl || !btnEl) return;
-
-  msgEl.textContent = humanDesc;
-  toast.style.display = 'flex';
-
-  btnEl.onclick = async () => {
-    const fullPayload = [
-      '🤖 [NEXUS AUTO-EVOLUTION TICKET]',
-      '• Gap Code: ' + gapCode,
-      '• Detected Need: ' + humanDesc,
-      '• System Build: ' + (document.querySelector('#hud .v')?.textContent || 'v6.0'),
-      '• Architect Action Required: ' + architectPrompt
-    ].join('\n');
-
-    try {
-      await navigator.clipboard.writeText(fullPayload);
-      log('[AutoEvo] ✓ دستور ساخت قابلیت جدید در کلیپ‌بورد کپی شد! در چت پیست کنید.');
-      toast.style.display = 'none';
-    } catch (e) {
-      prompt('این دستور را کپی کرده و به معمار ارشد بدهید:', fullPayload);
-    }
-  };
-}
-
-// حسگر ۱: تشخیص انتخاب چند فایل هم‌زمان توسط کاربر
-const _origTransmitFile = transmitSovereignFile;
-transmitSovereignFile = async function(fileList) {
-  if (fileList && fileList.length > 1) {
-    _triggerAutoEvolution(
-      'MULTI_FILE_QUEUE',
-      `کاربر تلاش کرد ${fileList.length} فایل را هم‌زمان ارسال کند (صف ارسال چندتایی وجود ندارد).`,
-      'Write a Python patch to upgrade transmitSovereignFile to support a sequential Multi-File Queue with total progress bar.'
-    );
-  }
-  return _origTransmitFile(fileList);
-};
-
-// حسگر ۲: تشخیص ناپایداری شبکه یا قطع مکرر اتصال
-const _origAttachMesh = _attachMeshConnection;
-_attachMeshConnection = function(conn) {
-  _origAttachMesh(conn);
-  conn.on('close', () => {
-    _disconnectCount++;
-    if (_disconnectCount >= 3) {
-      _triggerAutoEvolution(
-        'UNSTABLE_NETWORK_RELAY',
-        'اتصال P2P بیش از ۳ بار قطع شد (نیاز به بهینه‌سازی بافر و سرور رله TURN پشتیبان).',
-        'Write a Python patch to add resilient reconnection backoff and custom TURN relay configuration to PEER_CONFIG.'
-      );
-      _disconnectCount = 0;
-    }
-  });
-};
-
-// حسگر ۳: تشخیص تلاش کاربر برای ارسال پیام خیلی طولانی (بیش از ۱۲۰ کاراکتر)
-if (el('chat-input')) el('chat-input').addEventListener('input', function() {
-  if (this.value.length >= 118) {
-    _triggerAutoEvolution(
-      'LONG_TEXT_CHUNKING',
-      'کاربر به سقف محدودیت ۱۲۰ کاراکتر پیام رسید (نیاز به ارسال پیام‌های متنی طولانی).',
-      'Write a Python patch to split long text messages (>120 chars) into multi-frame 296B packets automatically.'
-    );
-  }
-});
-
-function _openGapModal() {
-  const listEl = el('gap-auto-list');
-  listEl.textContent = window._detectedGaps.length
-    ? 'کمبودهای شناسایی‌شده خودکار:\n' + window._detectedGaps.join('\n')
-    : 'هنوز محدودیت خودکاری ثبت نشده است.';
-  el('gap-modal').style.display = 'flex';
-}
-
-async function _exportGapBlueprint() {
-  const userNeed = el('gap-user-input').value.trim();
-  if (userNeed) _recordCapabilityGap('USER_REQUEST', userNeed);
-
-  const blueprint = [
-    '=== 🛠️ NEXUS CAPABILITY GAP REPORT ===',
-    '• Build: ' + (document.querySelector('#hud .v')?.textContent || 'v5.2'),
-    '• Device/UA: ' + navigator.userAgent.slice(0, 65),
-    '• Active Peers: ' + (typeof _meshPeers !== 'undefined' ? _meshPeers.size : 0),
-    '• User Requested Feature: ' + (userNeed || 'None specified'),
-    '• Auto-Detected Limitations (' + window._detectedGaps.length + '):',
-    ...(window._detectedGaps.length ? window._detectedGaps.map(g => '  - ' + g) : ['  - None']),
-    '========================================'
-  ].join('\n');
-
-  try {
-    await navigator.clipboard.writeText(blueprint);
-    log('[GapRadar] ✓ گزارش مهندسی در کلیپ‌بورد کپی شد! در چت پیست کنید.');
-    el('gap-user-input').value = '';
-    el('gap-modal').style.display = 'none';
-  } catch (e) {
-    prompt('گزارش زیر را کپی کنید و برای معمار ارشد بفرستید:', blueprint);
-  }
-}
-
-async function _autoSelfTest() {
-  const checks = [
-    typeof Peer !== 'undefined',
-    !!(window.crypto && crypto.subtle),
-    typeof _meshPeers !== 'undefined',
-    window._nxErrors.length === 0
-  ];
-  if (checks.every(Boolean)) {
-    log('[AutoDiag] ✓ All systems nominal. Zero errors.');
-  } else {
-    log('[AutoDiag] ⚠️ Anomaly detected! Running deep scan...');
-    _runDiagnostic();
-  }
-}
-
-// بررسی خودکار نسخه جدید در پس‌زمینه بدون نیاز به دکمه
-
-// NEXUS v6.5 Autonomous Self-Healing Debugger & Rolling Live Sync
-let _healCount = 0;
-
-async function _syncDynamicRules() {
-  if (!navigator.onLine || !location.protocol.startsWith('http')) return;
-  try {
-    const res = await fetch('./telemetry_rules.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!res.ok) return;
-    const rules = await res.json();
-    if (rules.extra_ice_servers && typeof PEER_CONFIG !== 'undefined') {
-      PEER_CONFIG.config.iceServers = rules.extra_ice_servers;
-    }
-    log('[LiveRules] Synced schema v' + rules.schema_version);
-  } catch (e) {}
-}
-
-// موتور رفع اشکال خودکار هنگام بروز خطاهای شبکه یا حافظه
-function _executeSelfHeal(reason) {
-  _healCount++;
-  log(`[SelfHeal #${_healCount}] Mitigating anomaly: ${reason}`);
-  if (_healCount > 4) {
-    log('[SelfHeal] Persistent failure detected. Performing clean environment reset...');
-    _forceAppUpdate();
-    return;
-  }
-  try {
-    if (typeof _incomingFiles !== 'undefined') _incomingFiles.clear();
-    if (typeof startAutonomousMesh === 'function') {
-      setTimeout(() => startAutonomousMesh(), 2000);
-    }
-  } catch (e) {}
-}
-
-// اتصال شکارچی خطاها به موتور رفع اشکال خودکار
-const _origOnError = window.onerror;
-window.onerror = function(msg, url, line, col, err) {
-  if (_origOnError) _origOnError(msg, url, line, col, err);
-  if (String(msg).includes('Peer') || String(msg).includes('Network') || String(msg).includes('null')) {
-    _executeSelfHeal(msg);
-  }
-};
-
-// پایش مداوم (هر ۲ دقیقه) برای دریافت خودکار آخرین نسخه و قوانین از گیت‌هاب
-setInterval(() => {
-  if (typeof _silentVersionCheck === 'function') _silentVersionCheck();
-  _syncDynamicRules();
-}, 120000);
-
-// اجرای اولیه همگام‌سازی قوانین بلافاصله پس از ورود
-const _prevVaultOpen65 = _completeVaultOpen;
-_completeVaultOpen = async function(secretSeed) {
-  await _prevVaultOpen65(secretSeed);
-  await _syncDynamicRules();
-};
-
-async function _silentVersionCheck() {
-  if (!navigator.onLine || !location.protocol.startsWith('http')) return;
-  try {
-    const res = await fetch('./index.html?chk=' + Date.now(), { cache: 'no-store' });
-    const text = await res.text();
-    const match = text.match(/BUILD:<\/span><span class="v">([^<]+)<\/span>/);
-    const currentVer = document.querySelector('#hud .v')?.textContent;
-    if (match && currentVer && match[1] !== currentVer) {
-      log(`[AutoUpdate] New version (${match[1]}) detected! Updating silently...`);
-      if ('caches' in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
-      }
-      setTimeout(() => location.reload(), 1200);
-    }
-  } catch(e) {}
-}
-
-// اجرای دیباگ خودکار و چک آپدیت بلافاصله پس از ورود موفق
-const _prevCompleteOpen = _completeVaultOpen;
-_completeVaultOpen = async function(secretSeed) {
-  _failedAttempts = 0;
-  await _prevCompleteOpen(secretSeed);
-  await _autoSelfTest();
-  _resetIdleWatchdog();
-  setTimeout(_silentVersionCheck, 3000);
-};
 
 async function _attemptUnlock() {
   const msgEl = el('vault-msg');
-  const pin = el('vault-pin').value.trim();
+  const pin = (el('vault-pin').value || '').trim();
   if (pin.length < 4) {
-    msgEl.style.color = '#ff5a5a';
+    msgEl.style.color = '#ef4444';
     msgEl.textContent = 'پین‌کد باید حداقل ۴ رقم باشد';
     return;
   }
@@ -1272,14 +188,8 @@ async function _attemptUnlock() {
   if (!savedHash) {
     localStorage.setItem('nx_vault_hash', h);
   } else if (h !== savedHash) {
-    msgEl.style.color = '#ff5a5a';
-    _failedAttempts++;
-    if (_failedAttempts >= 5) {
-      msgEl.textContent = '☢️ ۵ تلاش ناموفق! پاکسازی خودکار فعال شد...';
-      setTimeout(_panicWipe, 1000);
-      return;
-    }
-    msgEl.textContent = `❌ پین‌کد اشتباه است! (تلاش ${_failedAttempts} از ۵)`;
+    msgEl.style.color = '#ef4444';
+    msgEl.textContent = '❌ پین‌کد اشتباه است!';
     el('vault-pin').value = '';
     return;
   }
@@ -1290,47 +200,354 @@ el('vault-bio-btn').onclick = _handleBiometric;
 el('vault-unlock').onclick = _attemptUnlock;
 el('vault-pin').onkeydown = (e) => { if (e.key === 'Enter') _attemptUnlock(); };
 
-// نمایش وضعیت دکمه بیومتریک در لحظه لود صفحه
-if (!localStorage.getItem('nx_bio_cred')) {
-  el('vault-bio-btn').textContent = '👆 ثبت اثر انگشت / چهره جدید';
+// ۲. هسته رمزنگاری سرتاسری (ECDH + AES-GCM-256) و پروتکل ۲۹۶ بایتی
+const PKT_BYTES = 296, PKT_OFF_FLAGS = 4, PKT_OFF_SRC = 5, PKT_OFF_BODY = 8;
+const NF_EXCHANGE = 0x10, NF_CHAT = 0x20, NF_FILE = 0x40, NF_FILE_META = 0x48, NF_ENCRYPTED = 0x80;
+let _txCount = 0, _rxCount = 0, _selfKeyPair = null, _sessionKey = null;
+const _myNodeId = Math.floor(Math.random() * 0xFFFFFF);
+
+function updateHUD() {
+  el('hTx').textContent = _txCount;
+  el('hRx').textContent = _rxCount;
 }
 
+async function initCrypto() {
+  if (_selfKeyPair) return;
+  _selfKeyPair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey', 'deriveBits']);
+  log('[Crypto] ECDH P-256 Keypair Ready');
+}
 
+async function _encryptWithKey(key, flags, plain256) {
+  const frame = new Uint8Array(PKT_BYTES);
+  frame[0] = 0x4E; frame[1] = 0x58;
+  frame[PKT_OFF_FLAGS] = flags;
+  frame[PKT_OFF_SRC] = _myNodeId & 0xFF;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, tagLength: 128 }, key, plain256));
+  frame.set(cipher.slice(0, 256), PKT_OFF_BODY);
+  frame.set(iv, 264);
+  frame.set(cipher.slice(256, 272), 276);
+  let bin = ''; for (let i = 0; i < frame.length; i++) bin += String.fromCharCode(frame[i]);
+  return btoa(bin);
+}
+
+async function _decryptWithKey(key, frame) {
+  const iv = frame.slice(264, 276);
+  const combined = new Uint8Array(272);
+  combined.set(frame.slice(PKT_OFF_BODY, PKT_OFF_BODY + 256), 0);
+  combined.set(frame.slice(276, 292), 256);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv, tagLength: 128 }, key, combined));
+}
+
+function logChat(msg, type) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + type;
+  div.textContent = type === 'sent' ? '▶ ' + msg : (type === 'received' ? '◀ ' + msg : msg);
+  el('chat-log').appendChild(div);
+  el('chat-log').scrollTop = el('chat-log').scrollHeight;
+}
+
+// ۳. موتور شبکه مش خودکار چندنفره + تماس صوتی و تصویری زنده
+const PEER_CONFIG = {
+  config: {
+    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }]
+  }
+};
+
+const _meshPeers = new Map();
+const MAX_SLOTS = 20;
+let _mySlot = -1, _radarTimer = null, _activeCall = null, _localStream = null;
+
+function _setBadge(txt, bg, col) {
+  const b = el('peer-badge');
+  if (b) { b.textContent = txt; b.style.background = bg; b.style.color = col; }
+}
+
+function _updateMeshStatus() {
+  const count = _meshPeers.size;
+  let ready = 0;
+  _meshPeers.forEach(p => { if (p.key) ready++; });
+  el('hDc').textContent = count ? count + ' open' : 'idle';
+  el('hKey').textContent = count ? ready + '/' + count : 'none';
+  if (count > 0) _setBadge(`🟢 ${count} همتا متصل (Mesh)`, '#065f46', '#6ee7b7');
+  else _setBadge('🟡 آماده · در انتظار ورود اعضا', '#451a03', '#fbbf24');
+}
+
+function _bindCallEvents(p) {
+  p.on('call', async (call) => {
+    log('[AV] تماس ورودی دریافت شد...');
+    try {
+      const hasVid = confirm('تماس ورودی! با تصویر پاسخ می‌دهید؟ (Cancel برای فقط صدا)');
+      _localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: hasVid ? { width: 480, frameRate: 15 } : false });
+      if (hasVid) el('local-vid').srcObject = _localStream;
+      el('av-box').style.display = 'block';
+      call.answer(_localStream);
+      _setupMediaStream(call);
+    } catch (e) { log('[AV] خطای دسترسی دوربین/میکروفون: ' + e.message); }
+  });
+}
+
+async function _startCall(withVideo) {
+  const targetId = _meshPeers.keys().next().value;
+  if (!window._nxPeer || !targetId) return logChat('هنوز همتایی در اتاق نیست', 'sys');
+  log('[AV] در حال برقراری تماس...');
+  try {
+    _localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo ? { width: 480, frameRate: 15 } : false });
+    if (withVideo) el('local-vid').srcObject = _localStream;
+    el('av-box').style.display = 'block';
+    const call = window._nxPeer.call(targetId, _localStream);
+    _setupMediaStream(call);
+  } catch (e) { log('[AV] خطای سخت‌افزار: ' + e.message); }
+}
+
+function _setupMediaStream(call) {
+  _activeCall = call;
+  call.on('stream', (remStream) => {
+    el('remote-vid').srcObject = remStream;
+    log('[AV] ✓ ارتباط زنده صوتی/تصویری برقرار شد.');
+  });
+  call.on('close', _endCall);
+}
+
+function _endCall() {
+  if (_activeCall) { try { _activeCall.close(); } catch(e) {} _activeCall = null; }
+  if (_localStream) { _localStream.getTracks().forEach(t => t.stop()); _localStream = null; }
+  el('av-box').style.display = 'none';
+}
+
+function _attachMeshConn(conn) {
+  const pid = conn.peer;
+  if (_meshPeers.has(pid)) return;
+  _meshPeers.set(pid, { conn, key: null, keySent: false });
+
+  const onOpen = async () => {
+    _updateMeshStatus();
+    log('[Mesh] Node connected: ' + pid.slice(-4));
+    const entry = _meshPeers.get(pid);
+    if (entry && !entry.keySent) {
+      entry.keySent = true;
+      const rawPub = await crypto.subtle.exportKey('raw', _selfKeyPair.publicKey);
+      const frame = new Uint8Array(PKT_BYTES);
+      frame[PKT_OFF_FLAGS] = NF_EXCHANGE;
+      frame.set(new Uint8Array(rawPub), PKT_OFF_BODY);
+      let bin = ''; for (let i = 0; i < frame.length; i++) bin += String.fromCharCode(frame[i]);
+      conn.send(btoa(bin));
+    }
+  };
+
+  if (conn.open) onOpen(); else conn.on('open', onOpen);
+
+  conn.on('data', async (data) => {
+    const entry = _meshPeers.get(pid);
+    if (!entry || typeof data !== 'string') return;
+    try {
+      const bin = atob(data);
+      const frame = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) frame[i] = bin.charCodeAt(i);
+      if (frame.length !== PKT_BYTES) return;
+      const flags = frame[PKT_OFF_FLAGS];
+
+      if (flags === NF_EXCHANGE) {
+        if (!entry.key) {
+          const remKey = await crypto.subtle.importKey('raw', frame.slice(PKT_OFF_BODY, PKT_OFF_BODY + 65), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+          const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: remKey }, _selfKeyPair.privateKey, 256);
+          const hkdf = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+          entry.key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: new TextEncoder().encode('NEXUS-v1') }, hkdf, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+          _updateMeshStatus();
+          log('[Crypto] AES-256 Session Key Ready with ' + pid.slice(-4));
+        }
+        if (!entry.keySent) onOpen();
+      } else if ((flags & NF_ENCRYPTED) && entry.key) {
+        const plain = await _decryptWithKey(entry.key, frame);
+        if ((flags & NF_FILE) !== 0) {
+          _handleFilePacket(flags, plain);
+        } else {
+          let len = 0; while (len < plain.length && plain[len] !== 0) len++;
+          const txt = new TextDecoder().decode(plain.slice(0, len));
+          if (txt) { _rxCount++; logChat(txt, 'received'); updateHUD(); }
+        }
+      }
+    } catch (e) {}
+  });
+
+  conn.on('close', () => {
+    _meshPeers.delete(pid);
+    _updateMeshStatus();
+    log('[Mesh] Node disconnected: ' + pid.slice(-4));
+  });
+}
+
+async function startAutonomousMesh() {
+  if (_radarTimer) clearInterval(_radarTimer);
+  _meshPeers.forEach(p => { try { p.conn.close(); } catch(e) {} });
+  _meshPeers.clear();
+  if (window._nxPeer && !window._nxPeer.destroyed) { try { window._nxPeer.destroy(); } catch(e) {} }
+
+  _setBadge('🔍 جستجوی جایگاه در مش...', '#1e293b', '#38bdf8');
+  const rawSecret = (el('secret-channel').value || 'nexus-sovereign-key').trim();
+  const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawSecret));
+  const baseHash = Array.from(new Uint8Array(hashBuf)).slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+
+  let slot = 1;
+  function claimSlot() {
+    if (slot > MAX_SLOTS) return;
+    const myId = `nx12-${baseHash}-s${slot}`;
+    const peer = new Peer(myId, PEER_CONFIG);
+    window._nxPeer = peer;
+    _bindCallEvents(peer);
+
+    peer.on('open', () => {
+      _mySlot = slot;
+      el('hSig').textContent = 'slot-' + slot;
+      _updateMeshStatus();
+      log(`[Mesh] Active on Slot #${slot}. Scanning peers...`);
+
+      const scan = () => {
+        if (!window._nxPeer || window._nxPeer.destroyed) return;
+        for (let s = 1; s < _mySlot; s++) {
+          const target = `nx12-${baseHash}-s${s}`;
+          if (!_meshPeers.has(target)) {
+            const c = peer.connect(target, { reliable: true });
+            c.on('error', () => _meshPeers.delete(target));
+            _attachMeshConn(c);
+          }
+        }
+      };
+      scan();
+      _radarTimer = setInterval(scan, 5000);
+    });
+
+    peer.on('connection', (c) => _attachMeshConn(c));
+    peer.on('error', (err) => {
+      if (err.type === 'unavailable-id') {
+        try { peer.destroy(); } catch(e) {}
+        slot++;
+        claimSlot();
+      }
+    });
+  }
+  claimSlot();
+}
+
+// ۴. ارسال پیام، فایل نامحدود (Zero-RAM)، پیام صوتی و سنتزگر CAD/3D
+const _incomingFiles = new Map();
+let _nextFileId = 1, _vnRec = null, _vnChunks = [], _vnActive = false;
+
+async function transmitSovereignFile(fileList) {
+  const file = fileList && fileList[0];
+  if (!file || _meshPeers.size === 0) return logChat('همتایی در اتاق نیست', 'sys');
+  const fileId = (_nextFileId++ % 250) + 1;
+  const totalChunks = Math.ceil(file.size / 250);
+  const metaJson = JSON.stringify({ n: file.name.slice(0, 70), t: file.type || 'application/octet-stream', s: file.size, c: totalChunks, i: fileId });
+  const metaBytes = new TextEncoder().encode(metaJson);
+  const metaPlain = new Uint8Array(256);
+  metaPlain[0] = metaBytes.length & 0xFF; metaPlain[1] = (metaBytes.length >> 8) & 0xFF;
+  metaPlain.set(metaBytes, 2);
+
+  for (const [, entry] of _meshPeers) {
+    if (entry.key && entry.conn.open) entry.conn.send(await _encryptWithKey(entry.key, NF_FILE_META | NF_ENCRYPTED, metaPlain));
+  }
+  logChat(`⇪ ارسال فایل: ${file.name}`, 'sys');
+
+  const MACRO = 1024 * 1024;
+  let idx = 0;
+  for (let start = 0; start < file.size; start += MACRO) {
+    const slice = new Uint8Array(await file.slice(start, Math.min(file.size, start + MACRO)).arrayBuffer());
+    for (let off = 0; off < slice.length; off += 250) {
+      const len = Math.min(250, slice.length - off);
+      const plain = new Uint8Array(256);
+      plain[0] = fileId; plain[1] = idx & 0xFF; plain[2] = (idx >> 8) & 0xFF;
+      plain[3] = totalChunks & 0xFF; plain[4] = (totalChunks >> 8) & 0xFF; plain[5] = len;
+      plain.set(slice.subarray(off, off + len), 6);
+      for (const [, entry] of _meshPeers) {
+        if (entry.key && entry.conn.open) entry.conn.send(await _encryptWithKey(entry.key, NF_FILE | NF_ENCRYPTED, plain));
+      }
+      _txCount++; idx++;
+      if ((idx & 63) === 0) { await new Promise(r => setTimeout(r, 5)); updateHUD(); }
+    }
+  }
+  updateHUD();
+  logChat(`✓ ارسال کامل شد: ${file.name}`, 'sys');
+}
+
+function _handleFilePacket(flags, plain) {
+  if ((flags & NF_FILE_META) === NF_FILE_META) {
+    const len = plain[0] | (plain[1] << 8);
+    const meta = JSON.parse(new TextDecoder().decode(plain.slice(2, 2 + len)));
+    _incomingFiles.set(meta.i, { name: meta.n, mime: meta.t, buf: new Uint8Array(meta.s), total: meta.c, rx: 0 });
+    logChat(`⇩ دریافت: ${meta.n}`, 'sys');
+  } else {
+    const fid = plain[0], idx = plain[1] | (plain[2] << 8), tot = plain[3] | (plain[4] << 8), len = plain[5];
+    const st = _incomingFiles.get(fid);
+    if (!st) return;
+    st.buf.set(plain.subarray(6, 6 + len), idx * 250);
+    st.rx++; _rxCount++;
+    if (st.rx === tot) {
+      const url = URL.createObjectURL(new Blob([st.buf], { type: st.mime }));
+      const div = document.createElement('div'); div.className = 'msg received';
+      if (st.mime.startsWith('audio/')) {
+        const a = document.createElement('audio'); a.controls = true; a.src = url; a.style.maxWidth = '100%'; div.appendChild(a);
+      } else if (st.mime.startsWith('image/')) {
+        const img = document.createElement('img'); img.src = url; img.style.maxWidth = '180px'; img.style.borderRadius = '6px'; div.appendChild(img);
+      } else {
+        const a = document.createElement('a'); a.href = url; a.download = st.name; a.style.color = '#38bdf8'; a.textContent = `⬇ دانلود ${st.name}`; div.appendChild(a);
+      }
+      el('chat-log').appendChild(div);
+      _incomingFiles.delete(fid);
+      updateHUD();
+    }
+  }
+}
+
+async function _toggleVoiceNote() {
+  const btn = el('b-voice-note');
+  if (!_vnActive) {
+    if (_meshPeers.size === 0) return logChat('همتایی در اتاق نیست', 'sys');
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    _vnChunks = [];
+    _vnRec = new MediaRecorder(stream);
+    _vnRec.ondataavailable = e => { if (e.data.size > 0) _vnChunks.push(e.data); };
+    _vnRec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(_vnChunks, { type: 'audio/webm' });
+      await transmitSovereignFile([new File([blob], 'voice.webm', { type: 'audio/webm' })]);
+    };
+    _vnRec.start(); _vnActive = true; btn.style.background = '#ef4444'; btn.textContent = '⏹';
+  } else {
+    _vnRec.stop(); _vnActive = false; btn.style.background = '#d97706'; btn.textContent = '🎤';
+  }
+}
+
+async function sendSovereignChatMessage(text) {
+  const clean = text.trim();
+  if (clean.toLowerCase().startsWith('/create')) {
+    logChat(clean, 'sent');
+    const dxf = "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nWALLS\n10\n0\n20\n0\n11\n1000\n21\n800\n0\nENDSEC\n0\nEOF";
+    const url = URL.createObjectURL(new Blob([dxf], { type: 'application/dxf' }));
+    const div = document.createElement('div'); div.className = 'msg sys';
+    div.innerHTML = `<a href="${url}" download="nexus_plan.dxf" style="color:#10b981;font-weight:bold;">📐 دانلود فایل AutoCAD DXF</a>`;
+    el('chat-log').appendChild(div);
+    return;
+  }
+  let sent = 0;
+  const plain = new Uint8Array(256);
+  plain.set(new TextEncoder().encode(clean).slice(0, 250), 0);
+  for (const [, entry] of _meshPeers) {
+    if (entry.key && entry.conn.open) {
+      entry.conn.send(await _encryptWithKey(entry.key, NF_CHAT | NF_ENCRYPTED, plain));
+      sent++;
+    }
+  }
+  if (!sent) return logChat('همتایی در اتاق نیست', 'sys');
+  _txCount += sent; logChat(clean, 'sent'); updateHUD();
+}
+
+el('chat-send').onclick = () => { const v = el('chat-input').value.trim(); if (v) { sendSovereignChatMessage(v); el('chat-input').value = ''; } };
+el('chat-input').onkeydown = (e) => { if (e.key === 'Enter') el('chat-send').click(); };
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=125'));
+}
 </script>
-<script>
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navigator.serviceWorker.register("./sw.js?v=5"); }
-
-// تضمین ۱۰۰٪ عملکرد دکمه‌های اثر انگشت و پین‌کد پشتیبان
-window.addEventListener('DOMContentLoaded', () => {
-  const bioBtn = document.getElementById('vault-bio-btn');
-  const pinBtn = document.getElementById('vault-unlock');
-  const pinInp = document.getElementById('vault-pin');
-  if (bioBtn) bioBtn.onclick = _handleBiometric;
-  if (pinBtn) pinBtn.onclick = _attemptUnlock;
-  if (pinInp) pinInp.onkeydown = (e) => { if (e.key === 'Enter') _attemptUnlock(); };
-});
-
-</script>
-
-<div id="gap-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(6px);z-index:9998;align-items:center;justify-content:center;padding:16px;">
-  <div style="background:#0f172a;border:1px solid #f59e0b;border-radius:12px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;text-align:right;">
-    <div style="color:#fbbf24;font-weight:bold;font-size:14px;">💡 سیستم تکامل خودکار NEXUS</div>
-    <div style="color:#cbd5e1;font-size:11px;">چه قابلیتی کم بود یا چه عملیاتی انجام نشد؟ بنویسید تا بسته مهندسی برای ساخت کد آن تولید شود:</div>
-    <input type="text" id="gap-user-input" placeholder="مثلاً: اشتراک صفحه نمایش، ارسال پوشه، پیام زمان‌دار..." style="background:#06090e;border:1px solid #334155;color:#fff;padding:10px;border-radius:6px;font-size:12px;">
-    <div id="gap-auto-list" style="background:#06090e;border:1px solid #1e293b;border-radius:6px;padding:8px;font-size:10px;color:#94a3b8;max-height:90px;overflow:auto;direction:ltr;text-align:left;"></div>
-    <div style="display:flex;gap:8px;margin-top:4px;">
-      <button onclick="_exportGapBlueprint()" style="flex:1;background:#10b981;color:#022c22;border:0;padding:10px;border-radius:6px;font-weight:bold;cursor:pointer;">📋 کپی گزارش برای معمار</button>
-      <button onclick="el('gap-modal').style.display='none'" style="background:#334155;color:#fff;border:0;padding:10px 14px;border-radius:6px;cursor:pointer;">بستن</button>
-    </div>
-  </div>
-</div>
-
-<div id="evo-toast" style="display:none;position:fixed;bottom:70px;left:10px;right:10px;background:rgba(15,23,42,0.95);border:1px solid #f59e0b;border-radius:10px;padding:10px 12px;z-index:9997;box-shadow:0 8px 25px rgba(0,0,0,0.6);align-items:center;justify-content:space-between;gap:8px;">
-  <div style="font-size:11px;color:#fef3c7;flex:1;">
-    <strong style="color:#fbbf24;">🤖 تشخیص هوشمند کمبود:</strong> <span id="evo-toast-msg"></span>
-  </div>
-  <button id="evo-toast-btn" style="background:#10b981;color:#022c22;border:0;padding:6px 10px;border-radius:6px;font-weight:bold;font-size:11px;cursor:pointer;white-space:nowrap;">📋 ساخت پچ</button>
-  <button onclick="el('evo-toast').style.display='none'" style="background:transparent;color:#94a3b8;border:0;font-size:14px;cursor:pointer;">✕</button>
-</div>
 </body>
 </html>
