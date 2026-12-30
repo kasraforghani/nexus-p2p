@@ -704,6 +704,70 @@ sendSovereignChatMessage = async function(text) {
 
 let _radarTimer = null;
 
+
+// بازگردانی کامل موتور تماس صوتی و تصویری P2P + قفل بیدارماندن صفحه (WakeLock)
+let _activeCall = null, _localStream = null, _wakeLock = null;
+
+async function _requestWakeLock() {
+  try { if ('wakeLock' in navigator) _wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+}
+function _releaseWakeLock() {
+  if (_wakeLock) { try { _wakeLock.release(); } catch(e) {} _wakeLock = null; }
+}
+
+function _bindCallEvents(p) {
+  if (!p) return;
+  p.on('call', async (call) => {
+    log('[AV] تماس ورودی دریافت شد...');
+    if (typeof _playNotifyTone === 'function') _playNotifyTone(880);
+    try {
+      const hasVid = confirm('تماس ورودی! با تصویر پاسخ می‌دهید؟ (Cancel برای فقط صدا)');
+      _localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: hasVid ? { width: { ideal: 480 }, frameRate: { ideal: 15 } } : false });
+      if (hasVid && el('local-vid')) el('local-vid').srcObject = _localStream;
+      if (el('av-box')) el('av-box').style.display = 'block';
+      await _requestWakeLock();
+      call.answer(_localStream);
+      _setupMediaStream(call);
+    } catch (e) { log('[AV] خطای دسترسی دوربین/میکروفون: ' + e.message); }
+  });
+}
+
+async function _startCall(withVideo) {
+  let targetId = window._nxRemoteId;
+  if (!targetId && typeof _meshPeers !== 'undefined' && _meshPeers.size > 0) {
+    targetId = _meshPeers.keys().next().value;
+  }
+  if (!window._nxPeer || !targetId) {
+    return logChat('هنوز همتایی به کانال وارد نشده است', 'sys');
+  }
+  log('[AV] در حال برقراری تماس با ' + targetId.slice(-4) + '...');
+  try {
+    _localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo ? { width: { ideal: 480 }, frameRate: { ideal: 15 } } : false });
+    if (withVideo && el('local-vid')) el('local-vid').srcObject = _localStream;
+    if (el('av-box')) el('av-box').style.display = 'block';
+    await _requestWakeLock();
+    const call = window._nxPeer.call(targetId, _localStream);
+    _setupMediaStream(call);
+  } catch (e) { log('[AV] خطای سخت‌افزار: ' + e.message); }
+}
+
+function _setupMediaStream(call) {
+  _activeCall = call;
+  call.on('stream', (remoteStream) => {
+    if (el('remote-vid')) el('remote-vid').srcObject = remoteStream;
+    log('[AV] ✓ ارتباط زنده صوتی/تصویری برقرار شد.');
+  });
+  call.on('close', _endCall);
+  call.on('error', _endCall);
+}
+
+function _endCall() {
+  if (_activeCall) { try { _activeCall.close(); } catch(e) {} _activeCall = null; }
+  if (_localStream) { _localStream.getTracks().forEach(t => t.stop()); _localStream = null; }
+  if (el('av-box')) el('av-box').style.display = 'none';
+  _releaseWakeLock();
+}
+
 async function startAutonomousMesh() {
   try {
   if (_autoTimer) clearTimeout(_autoTimer);
