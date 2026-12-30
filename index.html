@@ -5443,11 +5443,62 @@ _processChemQuery = function() {
   return _prevProcessChem98();
 };
 
+
+// =========================================================================
+// BLOCK 99: Industrial Thermodynamic Database & Reaction Enthalpy (Zero-GC)
+// =========================================================================
+Object.assign(CHEM_DB.antoine, {
+  'آمونیاک':   { A: 7.55466, B: 1002.71, C: 247.885, Tc: 405.5, Pc: 113.53, w: 0.256, mw: 17.03, cp: 35.1, hf: -45.9 },
+  'امونیاک':   { A: 7.55466, B: 1002.71, C: 247.885, Tc: 405.5, Pc: 113.53, w: 0.256, mw: 17.03, cp: 35.1, hf: -45.9 },
+  'اتان':      { A: 6.80266, B: 656.40,  C: 256.000, Tc: 305.3, Pc: 48.72,  w: 0.099, mw: 30.07, cp: 52.5, hf: -84.0 },
+  'پروپان':    { A: 6.82973, B: 813.20,  C: 248.000, Tc: 369.8, Pc: 42.48,  w: 0.152, mw: 44.10, cp: 73.6, hf: -104.7 },
+  'بوتان':     { A: 6.83029, B: 945.90,  C: 240.000, Tc: 425.1, Pc: 37.96,  w: 0.200, mw: 58.12, cp: 98.5, hf: -125.6 },
+  'هگزان':     { A: 6.87776, B: 1171.53, C: 224.366, Tc: 507.6, Pc: 30.25,  w: 0.301, mw: 86.18, cp: 143.1, hf: -167.2 },
+  'تولوئن':    { A: 6.95464, B: 1344.80, C: 219.482, Tc: 591.8, Pc: 41.08,  w: 0.264, mw: 92.14, cp: 103.6, hf: 50.1 },
+  'هیدروژن':   { A: 5.82438, B: 67.507,  C: 275.700, Tc: 33.19, Pc: 13.13,  w: -0.216, mw: 2.016, cp: 28.8, hf: 0.0 },
+  'نیتروژن':   { A: 6.49457, B: 255.68,  C: 266.550, Tc: 126.2, Pc: 33.98,  w: 0.037, mw: 28.01, cp: 29.1, hf: 0.0 },
+  'اکسیژن':    { A: 6.69144, B: 319.01,  C: 266.697, Tc: 154.6, Pc: 50.43,  w: 0.022, mw: 32.00, cp: 29.4, hf: 0.0 }
+});
+
+const REACTION_LIB = {
+  'متان':    { eq: 'CH4 + 2 O2 → CO2 + 2 H2O(g)', dH: -802.3, type: 'گرمازا (Exothermic) — احتراق کامل' },
+  'آمونیاک': { eq: 'N2 + 3 H2 ⇌ 2 NH3',          dH: -91.8,  type: 'گرمازا (Exothermic) — فرآیند هابر' },
+  'اتانول':  { eq: 'C2H5OH + 3 O2 → 2 CO2 + 3 H2O', dH: -1234.8, type: 'گرمازا (Exothermic) — احتراق الکل' },
+  'متانول':  { eq: 'CO + 2 H2 ⇌ CH3OH',          dH: -90.5,  type: 'گرمازا (Exothermic) — سنتز متانول' }
+};
+
+const _prevProcessChem99 = _processChemQuery;
+_processChemQuery = function() {
+  const inp = document.getElementById('chem-inp');
+  const q = (inp.value || '').trim();
+  if (!q) return;
+
+  if (q.includes('آنتالپی') || q.includes('واکنش') || q.includes('گرمای')) {
+    inp.value = '';
+    const key = Object.keys(REACTION_LIB).find(k => q.includes(k)) || 'متان';
+    const rx = REACTION_LIB[key];
+    _chemAppendLog('🔥 حلگر ترموشیمی و آنتالپی استاندارد واکنش',
+      '• معادله واکنش: ' + rx.eq + '\n• آنتالپی استاندارد (ΔH°rxn): ' + rx.dH + ' kJ/mol\n• ماهیت ترمودینامیکی: ' + rx.type);
+    return;
+  }
+
+  if (q.includes('خواص') || q.includes('مشخصات') || q.includes('بحرانی')) {
+    inp.value = '';
+    const key = Object.keys(CHEM_DB.antoine).find(k => q.toLowerCase().includes(k)) || 'آمونیاک';
+    const m = CHEM_DB.antoine[key];
+    _chemAppendLog('📚 بانک جامع خواص ترمودینامیکی (' + key + ')',
+      '• دمای بحرانی (Tc): ' + m.Tc + ' K | فشار بحرانی (Pc): ' + m.Pc + ' bar\n• ضریب بی‌مرکزی (ω): ' + m.w + (m.mw ? ' | جرم مولی: ' + m.mw + ' g/mol' : '') + (m.cp ? ' | Cp: ' + m.cp + ' J/mol.K' : ''));
+    return;
+  }
+
+  return _prevProcessChem99();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;box-shadow:0 0 25px rgba(0,0,0,0.85);">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-    <span style="color:#3ee;font-weight:bold;font-size:12px;">⚗️ دستیار سوپر-اینتلیجنس مهندسی شیمی (Block 98 · Distillation & Mass Balance)</span>
+    <span style="color:#3ee;font-weight:bold;font-size:12px;">⚗️ دستیار سوپر-اینتلیجنس مهندسی شیمی (Block 99 · ThermoChem & Industrial DB)</span>
     <button type="button" onclick="const b=document.getElementById('chem-body');b.style.display=b.style.display==='none'?'flex':'none';" style="background:#1e2b33;color:#3ee;border:1px solid #3ee;border-radius:4px;padding:2px 8px;font-size:10px;cursor:pointer;">باز / بسته</button>
   </div>
   <div id="chem-body" style="display:flex;flex-direction:column;gap:6px;">
@@ -5459,6 +5510,8 @@ _processChemQuery = function() {
       <button type="button" onclick="_chemQuickFill('LMTD دمای گرم ورود 120 خروج 60 سرد ورود 25 خروج 50')" style="background:#12232e;color:#7dd3fc;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">مبدل حرارتی LMTD</button>
       <button type="button" onclick="_chemQuickFill('تقطیر فراریت 2.5 خوراک 0.5 تقطیر 0.95 پسماند 0.05 برگشت 1.5')" style="background:#12232e;color:#4be07a;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">برج تقطیر McCabe-Thiele</button>
       <button type="button" onclick="_chemQuickFill('موازنه جرم خوراک 100 کسر 0.4 محصول 0.92 پسماند 0.04')" style="background:#12232e;color:#4be07a;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">موازنه جرم برج</button>
+      <button type="button" onclick="_chemQuickFill('آنتالپی واکنش متان')" style="background:#12232e;color:#f472b6;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">آنتالپی واکنش</button>
+      <button type="button" onclick="_chemQuickFill('خواص آمونیاک')" style="background:#12232e;color:#f472b6;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">بانک خواص مواد</button>
     </div>
     <div id="chem-out" style="height:110px;overflow-y:auto;background:#05080a;border:1px solid #1e2b33;border-radius:6px;padding:8px;font-size:11px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap;">آماده تحلیل مسائل ترمودینامیک، راکتور، انتقال حرارت و پشتیبانی شناختی...</div>
     <div style="display:flex;gap:6px;">
