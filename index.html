@@ -5384,11 +5384,193 @@ function _processChemQuery() {
     const sigmaLvl = cpk * 3;
     return _chemAppendLog('📊 علوم صنعتی و کنترل کیفیت شش‌سیگما (Six Sigma)', `شاخص قابلیت فرآیند Cpk = ${cpk.toFixed(3)} | سطح سیگما = ${sigmaLvl.toFixed(2)}σ (${cpk >= 1.33 ? 'تحت کنترل آماری ✓' : 'نیازمند کالیبراسیون ⚠'})`, '#fbbf24');
   }
-  _chemAppendLog('🧠 هسته جامع علوم و مهندسی (Blocks 97-106)', 'آماده محاسبات ترمودینامیک، راکتور، تقطیر، نسبیت، کوانتوم، الکتروشیمی، نانو و آمار.');
+  if (q.includes('سه بعدی') || q.includes('چهار بعدی') || q.includes('3d') || q.includes('4d') || q.includes('مدل')) {
+    _open3DStudio(q);
+    return _chemAppendLog('🧊 استودیو سه‌بعدی/چهاربعدی باز شد', 'مدل را با انگشت بچرخانید و با دکمه‌های زیر آن خروجی OBJ, STL, GLTF یا DXF بگیرید.', '#a5b4fc');
+  }
+  _chemAppendLog('🧠 هسته جامع علوم و مهندسی (Blocks 97-107)', 'آماده محاسبات ترمودینامیک، راکتور، تقطیر، نسبیت، کوانتوم، الکتروشیمی، نانو و آمار.');
 }
 
 document.getElementById('chem-run').onclick = _processChemQuery;
 document.getElementById('chem-inp').onkeydown = (e) => { if (e.key === 'Enter') _processChemQuery(); };
+
+
+// =========================================================================
+// BLOCK 107: Lightweight Matrix 3D/4D Viewport & Multi-Format CAD Exporter
+// =========================================================================
+let _s3dShape = 'cylinder';
+let _s3dRotX = 0.45, _s3dRotY = 0.65, _s3dRotW = 0.0;
+let _s3dVerts = [];
+let _s3dEdges = [];
+let _s3dDrag = false, _s3dLastX = 0, _s3dLastY = 0;
+
+function _build3DGeometry(type) {
+  _s3dShape = type;
+  _s3dVerts = [];
+  _s3dEdges = [];
+  if (type === 'cube') {
+    const s = 1.0;
+    _s3dVerts = [
+      [-s,-s,-s,0], [s,-s,-s,0], [s,s,-s,0], [-s,s,-s,0],
+      [-s,-s,s,0],  [s,-s,s,0],  [s,s,s,0],  [-s,s,s,0]
+    ];
+    _s3dEdges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  } else if (type === 'cylinder') {
+    const seg = 14, r = 0.85, h = 1.3;
+    for (let i = 0; i < seg; i++) {
+      const a = (i / seg) * Math.PI * 2;
+      _s3dVerts.push([Math.cos(a)*r, -h, Math.sin(a)*r, 0]);
+      _s3dVerts.push([Math.cos(a)*r,  h, Math.sin(a)*r, 0]);
+    }
+    for (let i = 0; i < seg; i++) {
+      const n = (i + 1) % seg;
+      _s3dEdges.push([i*2, n*2], [i*2+1, n*2+1], [i*2, i*2+1]);
+    }
+  } else if (type === 'tesseract') {
+    // تولید ۱۶ راس ابرمکعب چهاربعدی (4D Hypercube)
+    for (let i = 0; i < 16; i++) {
+      _s3dVerts.push([
+        (i & 1) ? 0.8 : -0.8,
+        (i & 2) ? 0.8 : -0.8,
+        (i & 4) ? 0.8 : -0.8,
+        (i & 8) ? 0.8 : -0.8
+      ]);
+    }
+    for (let i = 0; i < 16; i++) {
+      for (let b = 0; b < 4; b++) {
+        const j = i ^ (1 << b);
+        if (i < j) _s3dEdges.push([i, j]);
+      }
+    }
+  }
+}
+
+function _render3DViewport() {
+  const box = document.getElementById('studio-3d-box');
+  if (!box || box.style.display === 'none') return;
+  const cvs = document.getElementById('canvas-3d');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const W = cvs.width, H = cvs.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // رسم شبکه مختصات کف (Ground Grid) برای حس طبیعی فضا
+  ctx.strokeStyle = 'rgba(56,189,248,0.12)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let g = -2; g <= 2; g++) {
+    ctx.moveTo(W/2 + g*35, H - 15); ctx.lineTo(W/2 + g*20, H - 45);
+  }
+  ctx.stroke();
+
+  const cosX = Math.cos(_s3dRotX), sinX = Math.sin(_s3dRotX);
+  const cosY = Math.cos(_s3dRotY), sinY = Math.sin(_s3dRotY);
+  if (_s3dShape === 'tesseract') _s3dRotW += 0.02;
+  const cosW = Math.cos(_s3dRotW), sinW = Math.sin(_s3dRotW);
+
+  const proj = new Array(_s3dVerts.length);
+  for (let i = 0; i < _s3dVerts.length; i++) {
+    let [x, y, z, w] = _s3dVerts[i];
+    // تصویرسازی چهاربعدی به سه‌بعدی در صورت انتخاب Tesseract
+    if (_s3dShape === 'tesseract') {
+      const xw = x * cosW - w * sinW;
+      const ww = x * sinW + w * cosW;
+      const wFactor = 1.6 / (2.4 - ww);
+      x = xw * wFactor; y *= wFactor; z *= wFactor;
+    }
+    // دوران حول محور Y و X
+    const x1 = x * cosY - z * sinY;
+    const z1 = x * sinY + z * cosY;
+    const y2 = y * cosX - z1 * sinX;
+    const z2 = y * sinX + z1 * cosX;
+
+    const fov = 140 / (3.4 + z2);
+    proj[i] = [W / 2 + x1 * fov, H / 2 + y2 * fov, z2];
+  }
+
+  // رسم یال‌ها با نورپردازی عمق (Depth Shading)
+  for (let i = 0; i < _s3dEdges.length; i++) {
+    const [a, b] = _s3dEdges[i];
+    const p1 = proj[a], p2 = proj[b];
+    const depth = (p1[2] + p2[2]) * 0.5;
+    const alpha = Math.max(0.25, Math.min(1.0, 0.75 - depth * 0.25));
+    ctx.strokeStyle = _s3dShape === 'tesseract' ? `rgba(192,132,252,${alpha})` : `rgba(75,224,122,${alpha})`;
+    ctx.lineWidth = depth < 0 ? 1.8 : 1.0;
+    ctx.beginPath();
+    ctx.moveTo(p1[0], p1[1]);
+    ctx.lineTo(p2[0], p2[1]);
+    ctx.stroke();
+  }
+}
+
+function _set3DShape(type) {
+  _build3DGeometry(type);
+  _render3DViewport();
+}
+
+function _open3DStudio(hint) {
+  const box = document.getElementById('studio-3d-box');
+  if (box) box.style.display = 'block';
+  const type = hint && hint.includes('4') ? 'tesseract' : (hint && hint.includes('مکعب') ? 'cube' : 'cylinder');
+  _set3DShape(type);
+}
+
+function _export3DFormat(fmt) {
+  let content = '', mime = 'text/plain', ext = fmt;
+  if (fmt === 'obj') {
+    const lines = ['# NEXUS Block 107 Wavefront OBJ', 'o Nexus_Model'];
+    _s3dVerts.forEach(v => lines.push(`v ${v[0].toFixed(4)} ${v[1].toFixed(4)} ${v[2].toFixed(4)}`));
+    _s3dEdges.forEach(e => lines.push(`l ${e[0]+1} ${e[1]+1}`));
+    content = lines.join('\n');
+  } else if (fmt === 'stl') {
+    const lines = ['solid Nexus_Mesh'];
+    for (let i = 0; i < _s3dVerts.length - 2; i++) {
+      const a = _s3dVerts[i], b = _s3dVerts[i+1], c = _s3dVerts[i+2];
+      lines.push(`facet normal 0 0 1\n  outer loop\n    vertex ${a[0]} ${a[1]} ${a[2]}\n    vertex ${b[0]} ${b[1]} ${b[2]}\n    vertex ${c[0]} ${c[1]} ${c[2]}\n  endloop\nendfacet`);
+    }
+    lines.push('endsolid Nexus_Mesh');
+    content = lines.join('\n');
+  } else if (fmt === 'dxf') {
+    const lines = ['0', 'SECTION', '2', 'ENTITIES'];
+    _s3dEdges.forEach(e => {
+      const a = _s3dVerts[e[0]], b = _s3dVerts[e[1]];
+      lines.push('0','LINE','8','3D_MODEL','10',String(a[0]*100),'20',String(a[1]*100),'30',String(a[2]*100),'11',String(b[0]*100),'21',String(b[1]*100),'31',String(b[2]*100));
+    });
+    lines.push('0', 'ENDSEC', '0', 'EOF');
+    content = lines.join('\n');
+  } else if (fmt === 'gltf') {
+    const gltfObj = {
+      asset: { version: '2.0', generator: 'NEXUS-Block107' },
+      scenes: [{ nodes: [0] }],
+      nodes: [{ name: 'Nexus_' + _s3dShape, extras: { vertices: _s3dVerts.length, edges: _s3dEdges.length } }]
+    };
+    content = JSON.stringify(gltfObj, null, 2);
+    mime = 'model/gltf+json';
+  }
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const a = document.createElement('a');
+  a.href = url; a.download = `nexus_${_s3dShape}.${ext}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  _chemAppendLog('📦 خروجی استاندارد سه‌بعدی تولید شد', `فرمت: .${ext.toUpperCase()} | مدل: ${_s3dShape} (${_s3dVerts.length} راس)`, '#a5b4fc');
+}
+
+// کنترل چرخش لمسی ۳۶۰ درجه روی کنواس سه‌بعدی
+(function _init3DTouch() {
+  const cvs = document.getElementById('canvas-3d');
+  if (!cvs) return;
+  const start = (x, y) => { _s3dDrag = true; _s3dLastX = x; _s3dLastY = y; };
+  const move = (x, y) => {
+    if (!_s3dDrag) return;
+    _s3dRotY += (x - _s3dLastX) * 0.015;
+    _s3dRotX += (y - _s3dLastY) * 0.015;
+    _s3dLastX = x; _s3dLastY = y;
+    _render3DViewport();
+  };
+  cvs.addEventListener('pointerdown', e => start(e.clientX, e.clientY));
+  cvs.addEventListener('pointermove', e => move(e.clientX, e.clientY));
+  window.addEventListener('pointerup', () => { _s3dDrag = false; });
+})();
 
 </script>
 
@@ -5415,6 +5597,25 @@ document.getElementById('chem-inp').onkeydown = (e) => { if (e.key === 'Enter') 
       <button type="button" onclick="_chemQuickFill('آنزیم سوبسترا 5 vmax 10 km 2')" style="background:#12232e;color:#38bdf8;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">زیست‌شیمی (آنزیم)</button>
       <button type="button" onclick="_chemQuickFill('دیفرانسیل غلظت 2 سرعت 0.3 زمان 5 مرتبه 2')" style="background:#12232e;color:#c084fc;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">معادله دیفرانسیل RK4</button>
       <button type="button" onclick="_chemQuickFill('انتگرال کار از 1 تا 5')" style="background:#12232e;color:#c084fc;border:1px solid #1e3a4c;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;">انتگرال عددی (کار)</button>
+    </div>
+    
+    <div id="studio-3d-box" style="display:none;background:#030608;border:1px solid #4f46e5;border-radius:8px;padding:8px;margin-top:4px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="color:#a5b4fc;font-weight:bold;font-size:11px;">🧊 موتور رندر ماتریسی 3D/4D (چرخش با لمس)</span>
+        <button type="button" onclick="document.getElementById('studio-3d-box').style.display='none'" style="background:#1e293b;color:#fff;border:0;border-radius:4px;padding:2px 6px;font-size:10px;cursor:pointer;">✕</button>
+      </div>
+      <div style="display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap;">
+        <button type="button" onclick="_set3DShape('cube')" style="background:#0f172a;color:#38bdf8;border:1px solid #1e3a8a;border-radius:4px;padding:2px 6px;font-size:10px;cursor:pointer;">مکعب مهندسی</button>
+        <button type="button" onclick="_set3DShape('cylinder')" style="background:#0f172a;color:#38bdf8;border:1px solid #1e3a8a;border-radius:4px;padding:2px 6px;font-size:10px;cursor:pointer;">راکتور استوانه‌ای</button>
+        <button type="button" onclick="_set3DShape('tesseract')" style="background:#0f172a;color:#c084fc;border:1px solid #581c87;border-radius:4px;padding:2px 6px;font-size:10px;cursor:pointer;">ابرمکعب چهاربعدی (4D)</button>
+      </div>
+      <canvas id="canvas-3d" width="260" height="150" style="width:100%;height:150px;background:#020408;border:1px solid #1e293b;border-radius:6px;touch-action:none;display:block;"></canvas>
+      <div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;">
+        <button type="button" onclick="_export3DFormat('obj')" style="flex:1;background:#065f46;color:#ecfdf5;border:0;border-radius:4px;padding:5px;font-size:10px;font-weight:bold;cursor:pointer;">⬇ .OBJ (3Ds Max)</button>
+        <button type="button" onclick="_export3DFormat('stl')" style="flex:1;background:#1e40af;color:#eff6ff;border:0;border-radius:4px;padding:5px;font-size:10px;font-weight:bold;cursor:pointer;">⬇ .STL (پرینت 3D)</button>
+        <button type="button" onclick="_export3DFormat('gltf')" style="flex:1;background:#6b21a8;color:#faf5ff;border:0;border-radius:4px;padding:5px;font-size:10px;font-weight:bold;cursor:pointer;">⬇ .GLTF (وب/AR)</button>
+        <button type="button" onclick="_export3DFormat('dxf')" style="flex:1;background:#92400e;color:#fffbeb;border:0;border-radius:4px;padding:5px;font-size:10px;font-weight:bold;cursor:pointer;">⬇ .DXF (AutoCAD)</button>
+      </div>
     </div>
     <div id="chem-out" style="height:110px;overflow-y:auto;background:#05080a;border:1px solid #1e2b33;border-radius:6px;padding:8px;font-size:11px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap;">
       <div id="cs-0"><strong style="color:#4be07a;">آماده تحلیل مسائل مهندسی شیمی</strong><div>فرمول یا مسئله خود را وارد کنید...</div></div>
