@@ -537,6 +537,126 @@ setupPeerConnection = function(conn) {
   });
 };
 
+
+// تعریف قطعی جدول همتاها و توابع رمزنگاری مش چندنفره
+window._meshPeers = window._meshPeers || new Map();
+const _meshPeers = window._meshPeers;
+const MAX_SLOTS = 5;
+let _mySlot = -1;
+
+function _updateMeshBadge() {
+  const count = _meshPeers.size;
+  if (count > 0) {
+    _setBadge(`🟢 ${count} همتا آنلاین (Mesh)`, '#065f46', '#6ee7b7');
+    el('hDc').textContent = count + ' open';
+    el('hDc').style.color = 'var(--ok)';
+    let readyKeys = 0;
+    _meshPeers.forEach(p => { if (p.key) readyKeys++; });
+    el('hKey').textContent = readyKeys + '/' + count;
+    el('hKey').style.color = readyKeys === count ? 'var(--ok)' : 'var(--warn)';
+  } else {
+    _setBadge('🟡 آماده · در انتظار ورود اعضا', '#451a03', '#fbbf24');
+    el('hDc').textContent = 'idle';
+    el('hKey').textContent = 'none';
+  }
+}
+
+async function _derivePeerKey(peerId, remotePubRaw) {
+  const remoteKey = await crypto.subtle.importKey('raw', remotePubRaw, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const sharedBits = await crypto.subtle.deriveBits({ name: 'ECDH', public: remoteKey }, _selfKeyPair.privateKey, 256);
+  const hkdfKey = await crypto.subtle.importKey('raw', sharedBits, 'HKDF', false, ['deriveKey']);
+  const aesKey = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: new TextEncoder().encode('NEXUS-v1') }, hkdfKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const entry = _meshPeers.get(peerId);
+  if (entry) { entry.key = aesKey; _updateMeshBadge(); }
+  log('[MeshCrypto] Key ready for ' + peerId.slice(-4));
+}
+
+async function _sendKeyToPeer(peerId) {
+  const entry = _meshPeers.get(peerId);
+  if (!entry || entry.keySent || !entry.conn.open || !_selfKeyPair) return;
+  entry.keySent = true;
+  const rawPub = await crypto.subtle.exportKey('raw', _selfKeyPair.publicKey);
+  const frame = new Uint8Array(PKT_BYTES);
+  frame[PKT_OFF_FLAGS] = NF_EXCHANGE;
+  frame.set(new Uint8Array(rawPub), PKT_OFF_BODY);
+  let bin = ''; for (let i = 0; i < frame.length; i++) bin += String.fromCharCode(frame[i]);
+  entry.conn.send(btoa(bin));
+}
+
+function _attachMeshConnection(conn) {
+  const pid = conn.peer;
+  if (_meshPeers.has(pid)) return;
+  _meshPeers.set(pid, { conn, key: null, keySent: false, lastPong: Date.now() });
+  window._nxRemoteId = pid;
+
+  const onOpen = async () => {
+    _playNotifyTone(780);
+    _updateMeshBadge();
+    log('[Mesh] Node joined: ' + pid.slice(-4));
+    await initCrypto();
+    setTimeout(() => _sendKeyToPeer(pid), 600);
+  };
+
+  if (conn.open) onOpen(); else conn.on('open', onOpen);
+
+  conn.on('data', async (data) => {
+    const entry = _meshPeers.get(pid);
+    if (!entry) return;
+    if (data === '__NX_PING__') { entry.lastPong = Date.now(); try { conn.send('__NX_PONG__'); } catch(e) {} return; }
+    if (data === '__NX_PONG__') { entry.lastPong = Date.now(); return; }
+
+    try {
+      if (typeof data !== 'string') return;
+      const bin = atob(data);
+      const frame = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) frame[i] = bin.charCodeAt(i);
+      if (frame.length !== PKT_BYTES) return;
+
+      const flags = frame[PKT_OFF_FLAGS];
+      if (flags === NF_EXCHANGE) {
+        if (!entry.key) await _derivePeerKey(pid, frame.slice(PKT_OFF_BODY, PKT_OFF_BODY + 65));
+        if (!entry.keySent) await _sendKeyToPeer(pid);
+      } else if ((flags & NF_ENCRYPTED) && entry.key) {
+        const prevKey = _sessionKey;
+        _sessionKey = entry.key;
+        if ((flags & NF_FILE) !== 0) {
+          const plain = await _decryptBody(frame);
+          if ((flags & NF_FILE_META) === NF_FILE_META) _handleIncomingFileMeta(plain);
+          else handleIncomingFileChunk(plain);
+        } else {
+          const text = await decryptMessage(frame);
+          if (text) { _rxCount++; logChat('[' + pid.slice(-4) + '] ' + text, 'received'); updateHUD(); }
+        }
+        _sessionKey = prevKey;
+      }
+    } catch(e) {}
+  });
+
+  conn.on('close', () => {
+    _meshPeers.delete(pid);
+    _playNotifyTone(320);
+    _updateMeshBadge();
+    log('[Mesh] Node left: ' + pid.slice(-4));
+  });
+}
+
+sendSovereignChatMessage = async function(text) {
+  let sentCount = 0;
+  for (const [pid, entry] of _meshPeers.entries()) {
+    if (entry.key && entry.conn.open) {
+      const prevKey = _sessionKey;
+      _sessionKey = entry.key;
+      const enc = await encryptMessage(text);
+      _sessionKey = prevKey;
+      let bin = ''; for (let i = 0; i < enc.length; i++) bin += String.fromCharCode(enc[i]);
+      entry.conn.send(btoa(bin));
+      sentCount++;
+    }
+  }
+  if (sentCount === 0) return logChat('هیچ همتایی در اتاق نیست', 'sys');
+  _txCount += sentCount; logChat(text, 'sent'); updateHUD();
+};
+
 let _radarTimer = null;
 
 async function startAutonomousMesh() {
