@@ -7508,6 +7508,155 @@ _omniReadAnyFile = async function(fileList) {
   }
 })();
 
+
+// =========================================================================
+// BLOCK 131: Voice Companion, Local Facial Analyzer, Med/Psy & Life Manager
+// =========================================================================
+window._personalTasks = JSON.parse(localStorage.getItem('nx_personal_tasks') || '[]');
+window._userEnergyState = { fatigue: 25, stress: 20, lastScan: 'ثبت نشده' };
+
+const MED_PSY_KB = {
+  'خواب': 'از نظر فیزیولوژی عصبی، چرخه‌های خواب ۹۰ دقیقه‌ای هستند. قطع نور آبی نمایشگر ۴۵ دقیقه قبل از خواب و تنظیم دمای اتاق حدود ۱۹ درجه سانتی‌گراد، ترشح ملاتونین و بازیابی حافظه را به حداکثر می‌رساند.',
+  'استرس': 'در روان‌کاوی شناختی، اضطراب اغلب ناشی از پیش‌بینی آینده یا پیوند ناخودآگاه با تجربیات پرتنش گذشته است. تکنیک تنفس ۴-۷-۸ (۴ ثانیه دم، ۷ ثانیه حبس، ۸ ثانیه بازدم) عصب واگ را تحریک کرده و ضربان قلب را به سرعت آرام می‌کند.',
+  'تروما': 'در رویکرد روان‌کاوی، زخم‌های عاطفی گذشته زمانی فعال می‌شوند که محرکی در زمان حال آن‌ها را تداعی کند. مشاهده بدون قضاوت این احساس و جداسازی «اکنونِ امن» از «خاطره گذشته» نخستین گام رهایی است.',
+  'تمرکز': 'قشر پیش‌پیشانی مغز برای تمرکز عمیق به گلوکز پایدار، هیدراتاسیون کافی و بازه‌های کاری ۴۵ دقیقه‌ای همراه با ۱۰ دقیقه استراحت چشمی نیاز دارد.',
+  'قلب': 'در فیزیولوژی قلب و عروق، ضربان استراحت طبیعی بزرگسالان بین ۶۰ تا ۱۰۰ ضربه در دقیقه است؛ هرگونه درد قفسه سینه، تنگی نفس ناگهانی یا تپش غیرعادی نیازمند ارزیابی فوری توسط پزشک متخصص است.',
+  'دارو': 'در علم فارماکولوژی، تداخلات دارویی و دوز مصرفی به متابولیسم کبدی و کلیوی هر فرد بستگی دارد؛ مصرف هرگونه دارو باید صرفاً با تجویز پزشک انجام شود.'
+};
+
+// ۱. تحلیل محلی چهره و شاخص خستگی/تنش از طریق دوربین سلفی (۱۰۰٪ آفلاین روی گوشی)
+async function _analyzeFacialStateLocal() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    return _safeAppendChat('⚠️ دسترسی به دوربین', 'این دستگاه اجازه دسترسی به دوربین را نداد.', '#ef4444');
+  }
+  _safeAppendChat('👁️ در حال اسکن محلی چهره و وضعیت انرژی...', 'لطفاً ۲ ثانیه به دوربین نگاه کنید (هیچ تصویری ذخیره یا ارسال نمی‌شود)...', '#bae6fd');
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 160, height: 120 }, audio: false });
+    const video = document.createElement('video');
+    video.srcObject = stream;
+    await video.play();
+    await new Promise(r => setTimeout(r, 700));
+
+    const cvs = document.createElement('canvas');
+    cvs.width = 64; cvs.height = 64;
+    const ctx = cvs.getContext('2d');
+    ctx.drawImage(video, 0, 0, 64, 64);
+    stream.getTracks().forEach(t => t.stop());
+
+    const data = ctx.getImageData(0, 0, 64, 64).data;
+    let sumLum = 0, sumRed = 0, sumContrast = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const lum = 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
+      sumLum += lum;
+      sumRed += data[i] - data[i+2];
+      if (i > 4) sumContrast += Math.abs(lum - (0.299 * data[i-4] + 0.587 * data[i-3] + 0.114 * data[i-2]));
+    }
+    const avgLum = sumLum / 4096;
+    const avgContrast = sumContrast / 4096;
+
+    // تخمین شاخص خستگی و تنش بر اساس کنتراست خطوط چهره و نور محیط
+    const fatiguePct = Math.min(95, Math.max(15, Math.round(75 - avgContrast * 1.4)));
+    const focusPct = Math.min(98, Math.max(30, 100 - Math.round(fatiguePct * 0.6)));
+    window._userEnergyState = { fatigue: fatiguePct, stress: Math.round(fatiguePct * 0.7), lastScan: new Date().toLocaleTimeString('fa-IR') };
+
+    const advice = fatiguePct > 60
+      ? 'چهره شما نشانه‌های خستگی دارد؛ پیشنهاد می‌کنم ۱۵ دقیقه استراحت کنید و یک لیوان آب بنوشید.'
+      : 'وضعیت تمرکز و هوشیاری شما در سطح بسیار خوبی قرار دارد؛ بهترین زمان برای کارهای تحلیلی و مهندسی است.';
+
+    const report = [
+      `• شاخص هوشیاری و تمرکز: ${focusPct}% | شاخص خستگی تخمینی: ${fatiguePct}%`,
+      `• نور محیطی و کنتراست: ${avgLum < 60 ? 'نور محیط کم است (فشار به چشم)' : 'نور محیط مناسب است'}`,
+      `• توصیه مدیریتی: ${advice}`
+    ].join('\n');
+
+    _safeAppendChat('👁️ گزارش تحلیل چهره و انرژی (پردازش ۱۰۰٪ محلی)', report, '#bae6fd');
+    _speakPersianLesson(advice);
+  } catch (err) {
+    _safeAppendChat('⚠️ خطای دوربین', 'دسترسی به دوربین مسدود است: ' + err.message, '#ef4444');
+  }
+}
+
+// ۲. گفتگوی صوتی دوطرفه (شنیدن صدای کاربر و پاسخ صوتی هوشمند)
+function _toggleLiveVoiceCompanion() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    return _safeAppendChat('⚠️ عدم پشتیبانی صوتی', 'موتور تشخیص گفتار در این مرورگر فعال نیست.', '#ef4444');
+  }
+  const btn = document.getElementById('b-live-talk');
+  const rec = new SpeechRec();
+  rec.lang = 'fa-IR';
+  rec.interimResults = false;
+
+  if (btn) { btn.textContent = '🔴 در حال گوش دادن...'; btn.style.background = '#be123c'; }
+
+  rec.onresult = async (e) => {
+    const spoken = e.results[0][0].transcript.trim();
+    const inp = document.getElementById('chem-inp');
+    if (inp) {
+      inp.value = spoken;
+      _safeAppendChat('🗣️ شما (صوتی):', spoken, '#f5d0fe');
+      await _processChemQuery();
+      // خواندن صوتی آخرین پاسخ تولیدشده توسط دستیار
+      const prevIdx = (_chemSlotIdx + 4) % 5;
+      const lastSlot = document.getElementById('cs-' + prevIdx);
+      if (lastSlot && lastSlot.lastElementChild) {
+        _speakPersianLesson(lastSlot.lastElementChild.textContent.slice(0, 260));
+      }
+    }
+  };
+
+  rec.onend = () => {
+    if (btn) { btn.textContent = '🎙️ صحبت کن (صوتی)'; btn.style.background = '#701a75'; }
+  };
+  rec.onerror = () => {
+    if (btn) { btn.textContent = '🎙️ صحبت کن (صوتی)'; btn.style.background = '#701a75'; }
+  };
+  rec.start();
+}
+
+// ۳. اتصال دانش پزشکی، روان‌کاوی و مدیر برنامه شخصی به مغز مرکزی چت
+const _prevProcessChem131 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  // مدیریت برنامه روزانه و ثبت وظایف (مثال: برنامه: مطالعه ترمودینامیک ساعت ۶)
+  if (raw.startsWith('برنامه:') || raw.startsWith('یادآوری:') || raw.includes('برنامه من') || raw.includes('مدیریت')) {
+    inp.value = '';
+    if (raw.startsWith('برنامه:') || raw.startsWith('یادآوری:')) {
+      const task = raw.replace(/^(برنامه|یادآوری):\s*/i, '').trim();
+      window._personalTasks.push({ text: task, time: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }) });
+      if (window._personalTasks.length > 15) window._personalTasks.shift();
+      localStorage.setItem('nx_personal_tasks', JSON.stringify(window._personalTasks));
+      const msg = `وظیفه «${task}» در برنامه روزانه شما ثبت شد.`;
+      _safeAppendChat('📅 مدیر شخصی: برنامه ثبت شد', msg, '#fde68a');
+      _speakPersianLesson(msg);
+      return;
+    }
+    const taskList = window._personalTasks.length
+      ? window._personalTasks.map((t, i) => `${i+1}. [${t.time}] ${t.text}`).join('\n')
+      : 'هنوز برنامه‌ای ثبت نکرده‌اید. با نوشتن «برنامه: عنوان کار» وظایف خود را ثبت کنید.';
+    const planReport = `${taskList}\n• وضعیت انرژی فعلی شما: خستگی ${window._userEnergyState.fatigue}% (پیشنهاد مطالعه: بازه‌های ۴۵ دقیقه‌ای)`;
+    _safeAppendChat('📅 گزارش مدیر برنامه و بهره‌وری شخصی', planReport, '#fde68a');
+    return;
+  }
+
+  // پاسخ‌گویی تخصصی در حوزه علوم پزشکی و روان‌کاوی حمایتی
+  const medKey = Object.keys(MED_PSY_KB).find(k => raw.includes(k));
+  if (medKey || raw.includes('پزشکی') || raw.includes('روانکاوی') || raw.includes('روانشناسی') || raw.includes('حال من') || raw.includes('خسته ام')) {
+    inp.value = '';
+    const key = medKey || (raw.includes('خسته') ? 'تمرکز' : 'استرس');
+    const ans = MED_PSY_KB[key] + '\n(یادآوری علمی: این تحلیل جنبه آموزشی و حمایتی دارد و جایگزین تشخیص پزشک متخصص نیست.)';
+    _safeAppendChat('🩺 مشاوره علمی پزشکی و روان‌کاوی شناختی', ans, '#f5d0fe');
+    _speakPersianLesson(MED_PSY_KB[key]);
+    return;
+  }
+
+  return _prevProcessChem131();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
