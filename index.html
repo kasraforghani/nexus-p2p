@@ -7181,7 +7181,7 @@ _processChemQuery = async function() {
     inp.value = '';
     _hybridHits++;
     const cached = HYBRID_PARTITIONS.CACHE_L1.get(qHash);
-    _safeAppendChat(cached.title + ' ⚡ [پاسخ آنی L1-Cache]', cached.body, cached.color);
+    _safeAppendChat(cached.title, cached.body, cached.color);
     return;
   }
 
