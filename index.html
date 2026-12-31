@@ -7471,6 +7471,43 @@ _omniReadAnyFile = async function(fileList) {
   return _prevOmniRead127(fileList);
 };
 
+
+// =========================================================================
+// BLOCK 130: Native Android APK Hot-Code Self-Updater (Zero-Reinstall OTA)
+// =========================================================================
+(async function _nativeApkHotUpdater() {
+  const REMOTE_RAW_URL = 'https://githubusercontent.com';
+  const STORAGE_KEY = 'nexus_apk_hot_bundle';
+  const VER_KEY = 'nexus_apk_bundle_hash';
+
+  // ۱. اگر نسخه آپدیت‌شده‌ای در حافظه داخلی اپلیکیشن ذخیره شده و جدیدتر است، بررسی شود
+  if (navigator.onLine) {
+    try {
+      const res = await fetch(REMOTE_RAW_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) {
+        const latestCode = await res.text();
+        if (latestCode.includes('GOLDEN MASTER') && latestCode.length > 50000) {
+          const newHash = String(_fastFnvHash(latestCode));
+          const oldHash = localStorage.getItem(VER_KEY);
+          if (oldHash && oldHash !== newHash) {
+            localStorage.setItem(STORAGE_KEY, latestCode);
+            localStorage.setItem(VER_KEY, newHash);
+            const pill = document.getElementById('ota-pill');
+            if (pill) pill.textContent = '↻ ارتقای هسته اپلیکیشن...';
+            setTimeout(() => {
+              document.open();
+              document.write(latestCode);
+              document.close();
+            }, 900);
+            return;
+          }
+          localStorage.setItem(VER_KEY, newHash);
+        }
+      }
+    } catch (e) {}
+  }
+})();
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
