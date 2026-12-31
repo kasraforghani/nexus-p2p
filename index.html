@@ -7946,6 +7946,73 @@ _processChemQuery = async function() {
   return _prevProcessChem134();
 };
 
+
+// =========================================================================
+// BLOCK 137: Autonomous Industrial QA & Statistical Process Control (Zero-GC)
+// =========================================================================
+window._factoryQA = {
+  inspections: 0,
+  defectsCaught: 0,
+  cpk: 2.00,
+  latencySamples: new Float32Array(16),
+  sampleCursor: 0
+};
+
+function _runIndustrialQualityInspection() {
+  const t0 = performance.now();
+  let defectFound = false;
+
+  try {
+    // ایستگاه بازرسی ۱: تست خط تولید محاسبات مهندسی و علوم پایه
+    const chk1 = typeof CHEM_DB === 'object' && typeof _runMultiDomainSynthesis === 'function';
+    // ایستگاه بازرسی ۲: تست خط تولید امنیت و احراز هویت
+    const chk2 = typeof _unlockWithPin === 'function' && typeof _auditOtaPayloadSecurity === 'function';
+    // ایستگاه بازرسی ۳: تست خط تولید نمایشگر 3D و حافظه کش هیبرید
+    const chk3 = typeof HYBRID_PARTITIONS === 'object' && typeof _render3DViewport === 'function';
+
+    if (!chk1 || !chk2 || !chk3) defectFound = true;
+
+    // ایستگاه بازرسی ۴: کنترل فشار حافظه و جلوگیری از انباشت بافرها
+    if (typeof HYBRID_PARTITIONS === 'object' && HYBRID_PARTITIONS.CACHE_L1.size > 56) {
+      HYBRID_PARTITIONS.CACHE_L1.clear();
+    }
+  } catch (e) {
+    defectFound = true;
+  }
+
+  const dt = Math.max(0.05, performance.now() - t0);
+  const qa = window._factoryQA;
+  qa.latencySamples[qa.sampleCursor] = dt;
+  qa.sampleCursor = (qa.sampleCursor + 1) % 16;
+  qa.inspections++;
+
+  if (defectFound) {
+    qa.defectsCaught++;
+    // بازنشانی خودکار اسلات‌های نمایشگر در صورت تشخیص اختلال
+    _chemSlotIdx = 0;
+  }
+
+  // محاسبه شاخص کنترل کیفیت آماری Cpk بر اساس حد مجاز تاخیر (USL = 15ms)
+  let sum = 0, count = Math.min(qa.inspections, 16);
+  for (let i = 0; i < count; i++) sum += qa.latencySamples[i];
+  const mean = sum / count;
+  let sqDiff = 0;
+  for (let i = 0; i < count; i++) sqDiff += Math.pow(qa.latencySamples[i] - mean, 2);
+  const sd = Math.max(0.05, Math.sqrt(sqDiff / count));
+  qa.cpk = Math.min(2.50, Math.max(0.50, (15.0 - mean) / (3 * sd)));
+
+  // به‌روزرسانی نامرئی و آرام نشانگر سلامت در نوار بالای کنسول
+  const pill = document.getElementById('ota-pill');
+  if (pill && !pill.textContent.includes('ارتقا')) {
+    pill.textContent = `● کنترل کیفیت: ${qa.cpk.toFixed(2)}σ · آماده`;
+    pill.style.color = qa.cpk >= 1.33 ? '#34d399' : '#fbbf24';
+  }
+}
+
+// شروع بازرسی پیوسته خط تولید ۴ ثانیه پس از بوت و تکرار خودکار هر ۶۰ ثانیه
+setTimeout(_runIndustrialQualityInspection, 4000);
+setInterval(_runIndustrialQualityInspection, 60000);
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
