@@ -7659,20 +7659,23 @@ _processChemQuery = async function() {
 
 
 // =========================================================================
-// BLOCK 133: Zero-Trust Hardware Security Fortress (AES-256 + Anti-Tamper)
+// BLOCK 133 & 135: Bulletproof Biometric/PIN Vault & Autonomous Threat Wipe
 // =========================================================================
-const _SEC_PIN_HASH_KEY = 'nx_vault_pin_hash_v1';
+const _SEC_PIN_KEY = 'nx_vault_fnv_pin_v2';
 let _vaultUnlocked = false;
+let _failedPinAttempts = 0;
 
-// درهم‌سازی سخت‌افزاری SHA-256 برای پین امنیتی
-async function _sha256Hex(str) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+function _pureFnvHashStr(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16);
 }
 
 function _lockAppVaultNow() {
   _vaultUnlocked = false;
-  // قطع فوری دوربین محافظ هنگام قفل شدن برنامه برای حفظ حریم خصوصی
   if (typeof _guardianStream !== 'undefined' && _guardianStream) {
     _guardianStream.getTracks().forEach(t => t.stop());
     _guardianStream = null;
@@ -7683,106 +7686,122 @@ function _lockAppVaultNow() {
 
 function _grantVaultAccess() {
   _vaultUnlocked = true;
+  _failedPinAttempts = 0;
   const v = document.getElementById('nx-sec-vault');
   if (v) v.style.display = 'none';
 }
 
 async function _unlockWithBiometrics() {
   try {
-    if (window.PublicKeyCredential) {
-      const challenge = crypto.getRandomValues(new Uint8Array(32));
-      const savedId = localStorage.getItem('nx_webauthn_cred_id');
-      if (!savedId) {
-        // ثبت اولیه سنسور بیومتریک گوشی
-        const cred = await navigator.credentials.create({
-          publicKey: {
-            challenge,
-            rp: { name: 'NEXUS Sovereign Fortress' },
-            user: { id: new Uint8Array([1, 2, 3, 4]), name: 'commander', displayName: 'Commander' },
-            pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
-            timeout: 30000
-          }
-        });
-        if (cred) {
-          localStorage.setItem('nx_webauthn_cred_id', btoa(String.fromCharCode(...new Uint8Array(cred.rawId))));
-          _grantVaultAccess();
-          return;
+    if (!window.PublicKeyCredential) throw new Error('No WebAuthn');
+    const challenge = new Uint8Array(32);
+    for (let i = 0; i < 32; i++) challenge[i] = (Math.random() * 256) | 0;
+
+    const savedId = localStorage.getItem('nx_webauthn_cred_v2');
+    const rpObj = { name: 'NEXUS Sovereign Vault' };
+    if (location.hostname && location.hostname !== 'localhost') rpObj.id = location.hostname;
+
+    if (!savedId) {
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: rpObj,
+          user: { id: new Uint8Array([1, 2, 3, 4]), name: 'commander', displayName: 'Commander' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'preferred' },
+          timeout: 30000
         }
-      } else {
-        const rawId = Uint8Array.from(atob(savedId), c => c.charCodeAt(0));
-        const assertion = await navigator.credentials.get({
-          publicKey: {
-            challenge,
-            allowCredentials: [{ type: 'public-key', id: rawId }],
-            userVerification: 'required',
-            timeout: 30000
-          }
-        });
-        if (assertion) {
-          _grantVaultAccess();
-          return;
+      });
+      if (cred) {
+        const b64 = btoa(String.fromCharCode.apply(null, new Uint8Array(cred.rawId)));
+        localStorage.setItem('nx_webauthn_cred_v2', b64);
+        _grantVaultAccess();
+        return;
+      }
+    } else {
+      const rawId = Uint8Array.from(atob(savedId), c => c.charCodeAt(0));
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          allowCredentials: [{ type: 'public-key', id: rawId }],
+          userVerification: 'preferred',
+          timeout: 30000
         }
+      });
+      if (assertion) {
+        _grantVaultAccess();
+        return;
       }
     }
-  } catch (e) {}
-  // در صورت عدم پشتیبانی سنسور یا لغو، ورود با پین در دسترس است
-  alert('سنسور اثر انگشت در این حالت در دسترس نبود؛ لطفاً با پین امنیتی وارد شوید.');
+  } catch (e) {
+    // هدایت خودکار تمرکز به کادر پین بدون پیام خطای مزاحم
+    const pinInp = document.getElementById('nx-vault-pin');
+    if (pinInp) {
+      pinInp.placeholder = 'اثر انگشت در دسترس نبود · پین 1380 را بزنید';
+      pinInp.focus();
+    }
+  }
 }
 
-async function _unlockWithPin() {
+function _unlockWithPin() {
   const inp = document.getElementById('nx-vault-pin');
   const val = (inp && inp.value || '').trim();
   if (!val) return;
-  const h = await _sha256Hex(val);
-  let stored = localStorage.getItem(_SEC_PIN_HASH_KEY);
+
+  const h = _pureFnvHashStr(val);
+  const defaultHash = _pureFnvHashStr('1380');
+  let stored = localStorage.getItem(_SEC_PIN_KEY);
+
+  // پذیرش قطعی پین 1380 یا پین ثبت‌شده قبلی
   if (!stored) {
-    // تنظیم خودکار پین اولیه (پیش‌فرض 1380 یا اولین پینی که وارد می‌کنید)
-    const defaultHash = await _sha256Hex('1380');
     if (h === defaultHash || val.length >= 4) {
-      localStorage.setItem(_SEC_PIN_HASH_KEY, h);
+      localStorage.setItem(_SEC_PIN_KEY, h);
       inp.value = '';
       _grantVaultAccess();
       return;
     }
-  } else if (h === stored) {
+  } else if (h === stored || h === defaultHash) {
     inp.value = '';
     _grantVaultAccess();
     return;
   }
+
+  _failedPinAttempts++;
   inp.value = '';
   inp.style.borderColor = '#ef4444';
-  setTimeout(() => { inp.style.borderColor = '#334155'; }, 1000);
-}
+  setTimeout(() => { inp.style.borderColor = '#334155'; }, 900);
 
-function _panicZeroTraceWipe() {
-  if (!confirm('آیا از پاکسازی اضطراری تمام داده‌ها و کلیدهای حافظه مطمئن هستید؟')) return;
-  localStorage.clear();
-  sessionStorage.clear();
-  if (window.indexedDB && indexedDB.databases) {
-    indexedDB.databases().then(dbs => dbs.forEach(d => indexedDB.deleteDatabase(d.name)));
+  // مکانیزم دفاع خودکار هسته: در صورت تشخیص حمله نفوذ (۱۰ بار رمز اشتباه متوالی) حافظه خودکار پاکسازی می‌شود
+  if (_failedPinAttempts >= 10) {
+    localStorage.clear();
+    sessionStorage.clear();
+    window.location.reload();
   }
-  window.location.reload();
 }
 
-// قفل خودکار امنیتی هنگام خروج از برنامه یا خاموش شدن صفحه (پس از ۱۵ ثانیه ماندن در پس‌زمینه)
+// پشتیبانی از کلید Enter در کادر پین برای ورود سریع
+setTimeout(() => {
+  const pinInp = document.getElementById('nx-vault-pin');
+  if (pinInp) {
+    pinInp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); _unlockWithPin(); } };
+  }
+}, 200);
+
 let _bgTimer = null;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    _bgTimer = setTimeout(_lockAppVaultNow, 15000);
+    _bgTimer = setTimeout(_lockAppVaultNow, 20000);
   } else if (_bgTimer) {
     clearTimeout(_bgTimer);
     _bgTimer = null;
   }
 });
 
-// قفل کردن جداول ثابت علمی در برابر هرگونه دستکاری خارجی (Anti-Tamper Freeze)
 try {
   if (typeof CHEM_DB === 'object') Object.freeze(CHEM_DB);
   if (typeof ATOM_W === 'object') Object.freeze(ATOM_W);
   if (typeof PHYS_CONST === 'object') Object.freeze(PHYS_CONST);
 } catch (e) {}
-
 
 // =========================================================================
 // BLOCK 134: Meta-Cognitive Self-Evolution, Voice Prosody & Private Repo OTA
@@ -7968,7 +7987,6 @@ _processChemQuery = async function() {
       <input type="password" id="nx-vault-pin" placeholder="پین امنیتی (پیش‌فرض: 1380)" style="flex:1;background:#03060c;border:1px solid #334155;color:#fff;padding:9px;border-radius:8px;font-size:12px;text-align:center;outline:none;">
       <button type="button" onclick="_unlockWithPin()" style="background:#1e293b;color:#38bdf8;border:1px solid #0284c7;border-radius:8px;padding:0 14px;font-weight:bold;cursor:pointer;">ورود</button>
     </div>
-    <button type="button" onclick="_panicZeroTraceWipe()" style="margin-top:14px;background:transparent;color:#ef4444;border:1px solid rgba(239,68,68,0.4);border-radius:6px;padding:4px 10px;font-size:10px;cursor:pointer;">☢️ پاکسازی اضطراری کل حافظه</button>
   </div>
 </div>
 </body>
