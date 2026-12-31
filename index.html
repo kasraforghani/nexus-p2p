@@ -131,7 +131,23 @@ body{display:flex;flex-direction:column;padding:6px;gap:6px}
 #cogPanel .kv{display:flex;justify-content:space-between;gap:4px}
 #cogPanel .kv .k{color:var(--dim)}
 #cogPanel .kv .v{color:#a0e0ff;font-weight:600}
-#cogMatrixCanvas{position:absolute;right:8px;top:24px;image-rendering:pixelated;width:64px;height:64px;border:1px solid #1e2b33;background:#111;pointer-events:auto;cursor:pointer} #anomCanvas{display:block;width:100%;height:40px;background:#0a1018;border:1px solid #1e2b33;border-radius:3px;margin-top:4px;image-rendering:pixelated}</style></head>
+#cogMatrixCanvas{position:absolute;right:8px;top:24px;image-rendering:pixelated;width:64px;height:64px;border:1px solid #1e2b33;background:#111;pointer-events:auto;cursor:pointer} #anomCanvas{display:block;width:100%;height:40px;background:#0a1018;border:1px solid #1e2b33;border-radius:3px;margin-top:4px;image-rendering:pixelated}</style>
+<style id="android-native-feel">
+  * {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  body {
+    overscroll-behavior-y: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  input, #chem-out {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+</style>
+</head>
 <body>
 
 <div id="versionTag">
@@ -8012,6 +8028,28 @@ function _runIndustrialQualityInspection() {
 // شروع بازرسی پیوسته خط تولید ۴ ثانیه پس از بوت و تکرار خودکار هر ۶۰ ثانیه
 setTimeout(_runIndustrialQualityInspection, 4000);
 setInterval(_runIndustrialQualityInspection, 60000);
+
+
+// =========================================================================
+// BLOCK 140: Native Android WebView Bridge & 60FPS Touch Optimizer
+// =========================================================================
+window._isNativeApkEnv = /wv|Android.*Version\/[0-9]/i.test(navigator.userAgent) || !!window.AndroidBridge || !!window.Capacitor;
+
+(function _initNativeAndroidOptimizations() {
+  // اگر داخل اپلیکیشن اندروید (APK) هستیم، سرویس‌ورکرهای قدیمی مرورگر را پاک می‌کنیم تا هرگز صفحه قفل نشود
+  if (window._isNativeApkEnv && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => {
+      regs.forEach(r => r.unregister());
+    }).catch(() => {});
+  }
+
+  // اتصال ویبره لمسی بومی اندروید هنگام فشار دادن دکمه‌ها برای حس اپلیکیشن واقعی
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target && e.target.tagName === 'BUTTON' && navigator.vibrate) {
+      navigator.vibrate(12);
+    }
+  }, { passive: true });
+})();
 
 </script>
 
