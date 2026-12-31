@@ -1,0 +1,14 @@
+{
+  "appId": "com.kasraforghani.nexus",
+  "appName": "NEXUS Super-Intelligence",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
