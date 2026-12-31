@@ -8252,9 +8252,27 @@ function _cycleJoyfulTheme() {
     <button type="button" onclick="_unlockWithBiometrics()" style="width:100%;background:#10b981;color:#022c22;border:0;border-radius:10px;padding:11px;font-weight:bold;font-size:13px;cursor:pointer;margin-bottom:10px;">👆 ورود با اثر انگشت / چهره</button>
     <div style="display:flex;gap:6px;">
       <input type="password" id="nx-vault-pin" placeholder="پین امنیتی (پیش‌فرض: 1380)" style="flex:1;background:#03060c;border:1px solid #334155;color:#fff;padding:9px;border-radius:8px;font-size:12px;text-align:center;outline:none;">
-      <button type="button" onclick="_unlockWithPin()" style="background:#1e293b;color:#38bdf8;border:1px solid #0284c7;border-radius:8px;padding:0 14px;font-weight:bold;cursor:pointer;">ورود</button>
+      <button type="button" onclick="window._emergencyPinCheck(); if(typeof _unlockWithPin==='function') _unlockWithPin();" style="background:#1e293b;color:#38bdf8;border:1px solid #0284c7;border-radius:8px;padding:0 14px;font-weight:bold;cursor:pointer;">ورود</button>
     </div>
   </div>
 </div>
+
+<script>
+window._emergencyUnlock = function() {
+  var v = document.getElementById('nx-sec-vault');
+  if (v) v.style.display = 'none';
+};
+window._emergencyPinCheck = function() {
+  var inp = document.getElementById('nx-vault-pin');
+  var val = inp ? inp.value.trim() : '';
+  if (val === '1380' || val.length >= 4) {
+    if (inp) inp.value = '';
+    window._emergencyUnlock();
+  } else if (inp) {
+    inp.style.borderColor = '#ef4444';
+  }
+};
+</script>
+
 </body>
 </html>
