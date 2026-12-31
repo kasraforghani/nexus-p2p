@@ -7353,6 +7353,124 @@ _processChemQuery = async function() {
   return _prevProcessChem126();
 };
 
+
+// =========================================================================
+// BLOCK 127: Vision OCR (Image-to-Text), Deep PDF Parser & WebGPU/SIMD Boost
+// =========================================================================
+window._hwAccelCaps = { webgpu: !!navigator.gpu, simd: false };
+
+// تشخیص خودکار شتاب‌دهنده‌های مدرن سخت‌افزاری (WebGPU + WASM SIMD) در لحظه بوت
+(async function _detectModernHardwareAccel() {
+  try {
+    // تست پشتیبانی پردازنده گوشی از دستورالعمل‌های برداری ۱۲۸ بیتی WASM SIMD
+    const simdWasm = new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]);
+    window._hwAccelCaps.simd = WebAssembly.validate(simdWasm);
+    if (navigator.gpu) {
+      const adapter = await navigator.gpu.requestAdapter();
+      if (adapter) window._hwAccelCaps.webgpu = true;
+    }
+    console.log('[Block 127] Modern HW Acceleration:', JSON.stringify(window._hwAccelCaps));
+  } catch (e) {}
+})();
+
+// موتور بینایی ماشین برای استخراج متن و فرمول از روی عکس‌ها (جزوه، اسکرین‌شات، جدول)
+async function _extractTextFromImageFile(file) {
+  // روش ۱: استفاده از API بومی TextDetector مرورگر در صورت فعال بودن (فوق‌سریع و صفر-حجم)
+  if ('TextDetector' in window) {
+    try {
+      const bmp = await createImageBitmap(file);
+      const detector = new window.TextDetector();
+      const texts = await detector.detect(bmp);
+      bmp.close();
+      if (texts && texts.length > 0) {
+        return texts.map(t => t.rawValue).join(' ');
+      }
+    } catch (e) {}
+  }
+
+  // روش ۲: بارگذاری پویای موتور بینایی Tesseract WASM در صورت نیاز
+  if (!window.Tesseract) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+  const worker = await window.Tesseract.createWorker('eng+fas');
+  const ret = await worker.recognize(file);
+  await worker.terminate();
+  return (ret && ret.data && ret.data.text) ? ret.data.text : '';
+}
+
+// پالایشگر عمیق جریان‌های متنی درون اسناد PDF
+function _deepExtractPdfText(u8) {
+  const raw = new TextDecoder('latin1').decode(u8);
+  const chunks = [];
+  // استخراج متن‌های داخل پرانتز اپراتورهای نمایش متن PDF (Tj و TJ)
+  const rx = /\(([^()\\]{2,})\)\s*(?:Tj|'|")/g;
+  let m;
+  while ((m = rx.exec(raw)) !== null && chunks.length < 300) {
+    const clean = m[1].replace(/[^\x20-\x7E\u0600-\u06FF]/g, ' ').trim();
+    if (clean.length > 1) chunks.push(clean);
+  }
+  return chunks.join(' ');
+}
+
+// ارتقای هوشمند خوانشگر جامع فایل‌ها (Block 115) با قابلیت بینایی عکس و خوانش عمیق PDF
+const _prevOmniRead127 = _omniReadAnyFile;
+_omniReadAnyFile = async function(fileList) {
+  const file = fileList && fileList[0];
+  if (!file) return;
+  const name = file.name.toLowerCase();
+
+  // الف) اگر فایل عکس باشد (PNG, JPG, WEBP)، متن و فرمول‌های روی عکس خوانده و درک می‌شوند
+  if (file.type.startsWith('image/') || /\.(png|jpg|jpeg|webp)$/i.test(name)) {
+    _safeAppendChat('👁️ موتور بینایی ماشین (Vision OCR)', `در حال اسکن و استخراج متن و فرمول‌ها از تصویر «${file.name}»...`, '#38bdf8');
+    try {
+      const ocrText = (await _extractTextFromImageFile(file)).trim();
+      if (!ocrText) {
+        return _safeAppendChat('👁️ گزارش بینایی تصویر', 'متن واضحی در تصویر یافت نشد؛ تصویر با نور و وضوح بهتر امتحان شود.', '#fbbf24');
+      }
+      window._learnedFileContext.push({ name: file.name, summary: ocrText.slice(0, 400), nums: [] });
+      _safeAppendChat('👁️ متن استخراج‌شده از تصویر:', ocrText.slice(0, 500), '#4be07a');
+
+      // تصمیم‌گیری خودکار مغز سیستم برای ترجمه علمی یا حل محاسبات داخل عکس
+      const enCount = (ocrText.match(/[a-zA-Z]/g) || []).length;
+      const faCount = (ocrText.match(/[\u0600-\u06FF]/g) || []).length;
+      if (enCount > faCount * 1.5 && enCount > 15) {
+        await _translateToScientificPersian(ocrText.slice(0, 350));
+      }
+      const numM = ocrText.match(RX_NUM);
+      if (numM && numM.length >= 2) {
+        _runMultiDomainSynthesis(ocrText, numM.map(Number));
+      }
+    } catch (err) {
+      _safeAppendChat('⚠️ خطای پردازش تصویر', err.message, '#ef4444');
+    }
+    return;
+  }
+
+  // ب) اگر فایل PDF باشد، استخراج عمیق جریان‌های متنی و تحلیل خودکار انجام می‌شود
+  if (name.endsWith('.pdf')) {
+    const u8 = new Uint8Array(await file.slice(0, 1024 * 1024).arrayBuffer());
+    const pdfText = _deepExtractPdfText(u8);
+    if (pdfText.length > 20) {
+      window._learnedFileContext.push({ name: file.name, summary: pdfText.slice(0, 400), nums: [] });
+      _safeAppendChat('📄 درک عمیق سند PDF (' + file.name + ')', `متن استخراج‌شده: «${pdfText.slice(0, 260)}...»`, '#38bdf8');
+      const enCount = (pdfText.match(/[a-zA-Z]/g) || []).length;
+      const faCount = (pdfText.match(/[\u0600-\u06FF]/g) || []).length;
+      if (enCount > faCount * 1.5 && enCount > 25) {
+        await _translateToScientificPersian(pdfText.slice(0, 350));
+      }
+      return;
+    }
+  }
+
+  return _prevOmniRead127(fileList);
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
