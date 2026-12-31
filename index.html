@@ -147,6 +147,100 @@ body{display:flex;flex-direction:column;padding:6px;gap:6px}
     -webkit-user-select: text;
   }
 </style>
+
+<style id="nexus-joyful-aurora-ui">
+  :root {
+    --nx-bg: radial-gradient(circle at 15% 15%, #1e1b4b 0%, #0f172a 45%, #064e3b 100%);
+    --nx-card: rgba(15, 23, 42, 0.82);
+    --nx-accent: #38bdf8;
+    --nx-accent2: #f472b6;
+    --nx-text: #f8fafc;
+    --nx-border: rgba(56, 189, 248, 0.45);
+  }
+  body.theme-sunrise {
+    --nx-bg: radial-gradient(circle at 80% 10%, #7c2d12 0%, #1e1b4b 55%, #0f172a 100%);
+    --nx-accent: #fbbf24;
+    --nx-accent2: #fb7185;
+    --nx-border: rgba(251, 191, 36, 0.5);
+  }
+  body.theme-daylight {
+    --nx-bg: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 50%, #fdf2f8 100%);
+    --nx-card: rgba(255, 255, 255, 0.92);
+    --nx-accent: #0284c7;
+    --nx-accent2: #db2777;
+    --nx-text: #0f172a;
+    --nx-border: rgba(2, 132, 199, 0.35);
+  }
+  body {
+    background: var(--nx-bg) !important;
+    transition: background 0.4s ease;
+  }
+  #chem-dock {
+    background: var(--nx-card) !important;
+    border: 1.5px solid var(--nx-border) !important;
+    border-radius: 20px !important;
+    padding: 14px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35) !important;
+    color: var(--nx-text) !important;
+  }
+  /* نوار ابزار اسکرول افقی نرم برای جلوگیری از شلوغی و بهم‌ریختگی دکمه‌ها */
+  #chem-body > div:first-child {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    padding-bottom: 6px !important;
+    scrollbar-width: none;
+  }
+  #chem-body > div:first-child::-webkit-scrollbar {
+    display: none;
+  }
+  #chem-body > div:first-child button {
+    flex: 0 0 auto !important;
+    padding: 6px 11px !important;
+    border-radius: 12px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  #chem-out {
+    background: rgba(2, 6, 23, 0.55) !important;
+    border: 1px solid var(--nx-border) !important;
+    border-radius: 14px !important;
+    height: 155px !important;
+    padding: 12px !important;
+    color: var(--nx-text) !important;
+  }
+  body.theme-daylight #chem-out {
+    background: rgba(241, 245, 249, 0.95) !important;
+    color: #0f172a !important;
+  }
+  #chem-out > div {
+    animation: nxBubblePop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    padding: 8px 10px !important;
+    border-radius: 10px !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-top: none !important;
+    border-right: 3px solid var(--nx-accent) !important;
+    margin-bottom: 6px !important;
+  }
+  body.theme-daylight #chem-out > div {
+    background: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  @keyframes nxBubblePop {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  #chem-run {
+    background: linear-gradient(135deg, #10b981, #06b6d4) !important;
+    color: #ffffff !important;
+    border-radius: 12px !important;
+    padding: 10px 16px !important;
+    font-size: 12px !important;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+  }
+</style>
 </head>
 <body>
 
@@ -8049,6 +8143,27 @@ window._isNativeApkEnv = /wv|Android.*Version\/[0-9]/i.test(navigator.userAgent)
       navigator.vibrate(12);
     }
   }, { passive: true });
+})();
+
+
+// =========================================================================
+// BLOCK 141: Joyful Vibrant Theme Switcher (Zero-GC GPU CSS Variables)
+// =========================================================================
+const _NX_THEMES = ['', 'theme-sunrise', 'theme-daylight'];
+let _nxThemeIdx = 0;
+
+function _cycleJoyfulTheme() {
+  _nxThemeIdx = (_nxThemeIdx + 1) % _NX_THEMES.length;
+  document.body.className = _NX_THEMES[_nxThemeIdx];
+  localStorage.setItem('nx_ui_theme_idx', String(_nxThemeIdx));
+}
+
+(function _restoreSavedTheme() {
+  const saved = parseInt(localStorage.getItem('nx_ui_theme_idx') || '0', 10);
+  if (saved > 0 && saved < _NX_THEMES.length) {
+    _nxThemeIdx = saved;
+    document.body.className = _NX_THEMES[saved];
+  }
 })();
 
 </script>
