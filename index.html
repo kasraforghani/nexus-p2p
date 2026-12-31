@@ -6896,6 +6896,127 @@ function _runSystemStressBenchmark() {
   _safeAppendChat('⚡ کارنامه رسمی بنچمارک سخت‌افزاری و علمی (Block 120)', report, '#86efac');
 }
 
+
+// =========================================================================
+// BLOCK 121: Universal Proven & Frontier Formula Vault + Custom FX Solver
+// =========================================================================
+const UNIVERSAL_FORMULAS = {
+  'ناویر': {
+    name: 'معادلات ناویر-استوکس (Navier-Stokes · مسئله جایزه هزاره)',
+    eq: 'ρ(∂u/∂t + u·∇u) = -∇p + μ∇²u + f',
+    desc: 'معادله بنیادین حرکت سیالات لزج؛ وجود و همواری پاسخ‌های سه‌بعدی آن یکی از ۷ مسئله حل‌نشده هزاره ریاضیات است.'
+  },
+  'ریمان': {
+    name: 'تابع زتای ریمان (Riemann Zeta · فرضیه حل‌نشده ریمان)',
+    eq: 'ζ(s) = Σ (1 / n^s)  [n=1..∞]',
+    desc: 'کلید توزیع اعداد اول و مرتبط با ترازهای انرژی سیستم‌های کوانتومی آشوبناک.'
+  },
+  'شرودینگر': {
+    name: 'معادله موج شرودینگر (مکانیک کوانتوم)',
+    eq: 'iℏ (∂ψ/∂t) = [-ℏ²/(2m)∇² + V]ψ',
+    desc: 'معادله حاکم بر تکامل تابع موج کوانتومی ذرات و اوربیتال‌های اتمی/مولکولی.'
+  },
+  'هاوکینگ': {
+    name: 'تابش کوانتومی سیاه‌چاله (معادله بکنشتاین-هاوکینگ)',
+    eq: 'T_H = (ℏ · c³) / (8π · G · M · k_B)',
+    desc: 'پیونددهنده نسبیت عام، مکانیک کوانتوم و ترمودینامیک سیاه‌چاله‌ها.'
+  },
+  'کلاپیرون': {
+    name: 'معادله کلوزیوس-کلاپیرون (ترمودینامیک تعادل فاز)',
+    eq: 'ln(P2 / P1) = -(ΔH_vap / R) · (1/T2 - 1/T1)',
+    desc: 'محاسبه دقیق تغییرات فشار بخار بر حسب دما و آنتالپی تبخیر.'
+  },
+  'دیتوس': {
+    name: 'معادله دیتوس-بولتر (انتقال حرارت جابجایی اجباری)',
+    eq: 'Nu = 0.023 · Re^0.8 · Pr^n',
+    desc: 'محاسبه عدد ناسلت و ضریب انتقال حرارت درون لوله‌های مبدل حرارتی.'
+  },
+  'اویلر': {
+    name: 'اتحاد طلایی اویلر (زیباترین فرمول ریاضیات)',
+    eq: 'e^(iπ) + 1 = 0',
+    desc: 'پیونددهنده پنج ثابت بنیادین ریاضیات: e, i, π, 1, 0.'
+  }
+};
+
+function _evalSafeMathFormula(exprStr) {
+  // پاکسازی امن عبارت ریاضی برای اجرای صفر-خطا بدون دسترسی به متغیرهای حساس
+  const clean = exprStr
+    .replace(/\^/g, '**')
+    .replace(/\b(sin|cos|tan|sqrt|log|exp|abs|pow|PI|E)\b/g, (m) => (m === 'PI' || m === 'E') ? 'Math.' + m : 'Math.' + m);
+  if (/[^0-9+\-*/().,\sMathsincoqrtlgexpabpwPIE]/.test(clean)) {
+    throw new Error('کاراکتر غیرمجاز در فرمول ریاضی');
+  }
+  return Function('"use strict"; return (' + clean + ');')();
+}
+
+const _prevProcessChem121 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  // ۱. نمایش فهرست خزانه فرمول‌های اثبات‌شده و مرزی جهان
+  if (raw === 'خزانه فرمول' || raw.includes('همه فرمول') || raw.includes('فرمول های جهان')) {
+    inp.value = '';
+    const listTxt = Object.values(UNIVERSAL_FORMULAS).map((f, idx) => `${idx+1}. ${f.name}\n   فرمول: ${f.eq}`).join('\n');
+    _safeAppendChat('📜 خزانه فرمول‌های بنیادین، اثبات‌شده و مرزی جهان (Block 121)',
+      listTxt + '\n💡 برای محاسبه هر فرمول دلخواه بنویسید: fx = sin(PI/4) + sqrt(16) یا نام یکی از معادلات بالا (مثل ناویر، ریمان، شرودینگر، هاوکینگ، کلاپیرون) را بنویسید.', '#93c5fd');
+    return;
+  }
+
+  // ۲. حلگر فرمول‌های دلخواه کاربر (fx = ...)
+  if (raw.toLowerCase().startsWith('fx=') || raw.toLowerCase().startsWith('fx =') || raw.startsWith('فرمول:')) {
+    inp.value = '';
+    const expr = raw.replace(/^(fx\s*=|فرمول:)\s*/i, '').trim();
+    try {
+      const val = _evalSafeMathFormula(expr);
+      _safeAppendChat('🧮 حلگر فرمول‌های دلخواه (Custom FX Engine)', `فرمول: ${expr}\nنتیجه دقیق محاسبه: ${Number(val).toPrecision(8)}`, '#4be07a');
+    } catch (e) {
+      _safeAppendChat('⚠️ خطای نگارش فرمول', e.message, '#ef4444');
+    }
+    return;
+  }
+
+  // ۳. جستجو و حل عددی فرمول‌های مرزی و کلاسیک در خزانه
+  const fKey = Object.keys(UNIVERSAL_FORMULAS).find(k => raw.includes(k));
+  if (fKey) {
+    inp.value = '';
+    const fObj = UNIVERSAL_FORMULAS[fKey];
+    const _m = raw.match(/[-+]?[0-9]*\.?[0-9]+/g);
+    const n = _m ? _m.map(Number) : [];
+    let calcExtra = '';
+
+    if (fKey === 'ریمان') {
+      const s = n[0] && n[0] > 1 ? n[0] : 2;
+      let sum = 0;
+      for (let i = 1; i <= 1000; i++) sum += 1 / Math.pow(i, s);
+      calcExtra = `\n• مقدار عددی ζ(${s}) با ۱۰۰۰ جمله = ${sum.toFixed(6)} (برای s=2 مقدار دقیق π²/6 = 1.644934 است)`;
+    } else if (fKey === 'شرودینگر') {
+      const nLvl = n[0] || 1, L_nm = n[1] || 1;
+      const E_eV = ((nLvl * nLvl * Math.pow(6.626e-34, 2)) / (8 * 9.109e-31 * Math.pow(L_nm * 1e-9, 2))) / 1.602e-19;
+      calcExtra = `\n• انرژی الکترون در چاه کوانتومی ${L_nm}nm (تراز n=${nLvl}): ${E_eV.toFixed(4)} eV`;
+    } else if (fKey === 'هاوکینگ') {
+      const solarMasses = n[0] || 1;
+      const M_kg = solarMasses * 1.98847e30;
+      const T_H = (1.05457e-34 * Math.pow(2.9979e8, 3)) / (8 * Math.PI * 6.6743e-11 * M_kg * 1.3806e-23);
+      calcExtra = `\n• دمای تابش هاوکینگ برای سیاه‌چاله ${solarMasses} جرم خورشیدی: ${T_H.toExponential(3)} K`;
+    } else if (fKey === 'کلاپیرون') {
+      const P1 = n[0] || 1, T1 = n[1] || 373.15, T2 = n[2] || 393.15, dH = n[3] || 40660;
+      const P2 = P1 * Math.exp((-dH / 8.31446) * (1 / T2 - 1 / T1));
+      calcExtra = `\n• فشار بخار در دمای ${T2}K (با ΔH_vap=${dH} J/mol): ${P2.toFixed(4)} bar`;
+    } else if (fKey === 'دیتوس') {
+      const Re = n[0] || 25000, Pr = n[1] || 4.5;
+      const Nu = 0.023 * Math.pow(Re, 0.8) * Math.pow(Pr, 0.4);
+      calcExtra = `\n• عدد ناسلت (Nu) برای Re=${Re} و Pr=${Pr}: ${Nu.toFixed(2)}`;
+    }
+
+    _safeAppendChat('📜 ' + fObj.name, `فرمول: ${fObj.eq}\nتوضیح علمی: ${fObj.desc}${calcExtra}`, '#93c5fd');
+    return;
+  }
+
+  return _prevProcessChem121();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
