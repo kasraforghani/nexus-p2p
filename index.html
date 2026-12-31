@@ -6835,6 +6835,67 @@ function _runGrandProfessorExam() {
   );
 }
 
+
+// =========================================================================
+// BLOCK 120: High-Precision Scientific & Hardware Stress Benchmark (Zero-GC)
+// =========================================================================
+function _runSystemStressBenchmark() {
+  const heapBefore = (performance.memory && performance.memory.usedJSHeapSize) ? performance.memory.usedJSHeapSize : 0;
+
+  // تست ۱: ۵,۰۰۰ بار حل معادله درجه سوم پنگ-رابینسون (ترمودینامیک غیرخطی)
+  const t1 = performance.now();
+  let zAcc = 0;
+  for (let n = 0; n < 5000; n++) {
+    let Z = 1.0;
+    const A = 0.25 + (n & 7) * 0.01, B = 0.04;
+    for (let i = 0; i < 12; i++) {
+      Z -= (Z*Z*Z - (1-B)*Z*Z + (A - 3*B*B - 2*B)*Z - (A*B - B*B - B*B*B)) / (3*Z*Z - 2*(1-B)*Z + (A - 3*B*B - 2*B));
+    }
+    zAcc += Z;
+  }
+  const dtThermo = Math.max(0.1, performance.now() - t1);
+  const thermoOps = Math.round((5000 / dtThermo) * 1000);
+
+  // تست ۲: ۱۰,۰۰۰ بار چرخش ماتریسی سه‌بعدی و محاسبات سینوس/کسینوس
+  const t2 = performance.now();
+  let x = 1.0, y = 0.5, z = -0.5;
+  const c = Math.cos(0.05), s = Math.sin(0.05);
+  for (let i = 0; i < 10000; i++) {
+    const nx = x * c - z * s;
+    const nz = x * s + z * c;
+    x = nx; z = nz; y = y * c;
+  }
+  const dt3D = Math.max(0.1, performance.now() - t2);
+  const matrixOps = Math.round((10000 / dt3D) * 1000);
+
+  // تست ۳: ۲,۰۰۰ بار جستجو و ارزیابی پایگاه داده علوم و واژگان
+  const t3 = performance.now();
+  let hits = 0;
+  for (let i = 0; i < 2000; i++) {
+    if (CHEM_DB['متان'] && ATOM_W['C'] && BASE_SCI_LEXICON['fugacity']) hits++;
+  }
+  const dtCog = Math.max(0.1, performance.now() - t3);
+  const cogOps = Math.round((2000 / dtCog) * 1000);
+
+  const totalMs = (dtThermo + dt3D + dtCog).toFixed(2);
+  const heapAfter = (performance.memory && performance.memory.usedJSHeapSize) ? performance.memory.usedJSHeapSize : 0;
+  const heapDeltaKB = ((heapAfter - heapBefore) / 1024).toFixed(1);
+
+  // امتیازدهی مهندسی بر اساس سرعت واقعی پردازنده گوشی
+  const totalScore = Math.min(10000, Math.round((thermoOps + matrixOps + cogOps) / 1500));
+  const tier = totalScore > 4000 ? 'S-Tier (فوق‌سریع · آماده شبیه‌سازی سنگین)' : (totalScore > 1500 ? 'A-Tier (بهینه · پایدار برای ARM)' : 'B-Tier (اقتصادی · محافظ باتری)');
+
+  const report = [
+    `• امتیاز کل بنچمارک سخت‌افزاری: ${totalScore} امتیاز | رده: ${tier}`,
+    `• ۱. حلگر ترمودینامیک غیرخطی (۵,۰۰۰ تکرار): ${dtThermo.toFixed(1)}ms (${thermoOps.toLocaleString()} حل/ثانیه)`,
+    `• ۲. موتور ماتریس سه‌بعدی 3D/4D (۱۰,۰۰۰ بردار): ${dt3D.toFixed(1)}ms (${matrixOps.toLocaleString()} بردار/ثانیه)`,
+    `• ۳. موتور بازیابی دانش و واژگان (۲,۰۰۰ کوئری): ${dtCog.toFixed(1)}ms (${cogOps.toLocaleString()} کوئری/ثانیه)`,
+    `• پایداری حافظه در کل ۱۷,۰۰۰ عملیات: ΔHeap = ${heapDeltaKB} KB (زمان کل: ${totalMs}ms)`
+  ].join('\n');
+
+  _safeAppendChat('⚡ کارنامه رسمی بنچمارک سخت‌افزاری و علمی (Block 120)', report, '#86efac');
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
