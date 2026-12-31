@@ -7710,6 +7710,15 @@ _processChemQuery = async function() {
         <button type="button" onclick="document.getElementById('nxvid-inp').click()" style="flex:1;background:#4338ca;color:#eef2ff;border:0;border-radius:4px;padding:5px;font-size:10px;font-weight:bold;cursor:pointer;">▶ پخش .NXVID</button>
       </div>
     </div>
+    
+    <div id="guardian-vis-box" style="display:none;position:relative;background:#02060a;border:1px solid #10b981;border-radius:10px;overflow:hidden;margin-top:4px;">
+      <video id="guardian-video" autoplay playsinline muted style="width:100%;height:170px;object-fit:cover;display:block;filter:contrast(1.1) saturate(1.1);"></video>
+      <canvas id="guardian-hud-cvs" width="280" height="170" style="position:absolute;inset:0;width:100%;height:170px;pointer-events:none;"></canvas>
+      <div style="position:absolute;bottom:6px;left:6px;right:6px;display:flex;gap:6px;">
+        <button type="button" onclick="_scanCurrentGuardianFrame()" style="flex:1;background:rgba(6,95,70,0.9);color:#ecfdf5;border:1px solid #34d399;border-radius:6px;padding:5px;font-size:10px;font-weight:bold;cursor:pointer;">🔍 اسکن و خواندن صحنه مقابل</button>
+        <button type="button" onclick="_toggleGuardianLiveVision()" style="background:rgba(153,27,27,0.9);color:#fef2f2;border:0;border-radius:6px;padding:5px 10px;font-size:10px;font-weight:bold;cursor:pointer;">توقف</button>
+      </div>
+    </div>
     <div id="chem-out" style="height:110px;overflow-y:auto;background:#05080a;border:1px solid #1e2b33;border-radius:6px;padding:8px;font-size:11px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap;">
       <div id="cs-0"><strong style="color:#4be07a;">آماده تحلیل مسائل مهندسی شیمی</strong><div>فرمول یا مسئله خود را وارد کنید...</div></div>
       <div id="cs-1" style="display:none;margin-top:5px;padding-top:5px;border-top:1px solid #1e2b33;"><strong></strong><div></div></div>
