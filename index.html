@@ -7783,6 +7783,103 @@ try {
   if (typeof PHYS_CONST === 'object') Object.freeze(PHYS_CONST);
 } catch (e) {}
 
+
+// =========================================================================
+// BLOCK 134: Meta-Cognitive Self-Evolution, Voice Prosody & Private Repo OTA
+// =========================================================================
+window._evolutionWishlist = JSON.parse(localStorage.getItem('nx_evo_wishlist') || '[]');
+window._voiceStressIndex = 20;
+
+// ۱. تحلیلگر لحن، سرعت و تنش صوتی هنگام صحبت کردن کاربر (Web Audio Acoustic Analyzer)
+async function _analyzeVoiceProsody(durationMs = 2500) {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const src = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+
+    const buf = new Uint8Array(analyser.frequencyBinCount);
+    let energySum = 0, jitterSum = 0, lastAvg = 0, samples = 0;
+
+    await new Promise(resolve => {
+      const iv = setInterval(() => {
+        analyser.getByteFrequencyData(buf);
+        let s = 0;
+        for (let i = 0; i < buf.length; i++) s += buf[i];
+        const avg = s / buf.length;
+        energySum += avg;
+        if (samples > 0) jitterSum += Math.abs(avg - lastAvg);
+        lastAvg = avg;
+        samples++;
+      }, 100);
+      setTimeout(() => { clearInterval(iv); resolve(); }, durationMs);
+    });
+
+    stream.getTracks().forEach(t => t.stop());
+    ctx.close();
+
+    const meanEnergy = energySum / Math.max(1, samples);
+    const meanJitter = jitterSum / Math.max(1, samples);
+    // تخمین شاخص فشار صوتی و هیجان (ترکیب انرژی و نوسان فرکانس)
+    window._voiceStressIndex = Math.min(95, Math.max(10, Math.round(meanJitter * 3.2 + meanEnergy * 0.4)));
+  } catch (e) {}
+}
+
+// ۲. ثبت هوشمند قابلیت‌های جدیدی که دستیار احساس می‌کند به آن‌ها نیاز دارد
+function _logCapabilityGap(topic) {
+  const clean = topic.slice(0, 60);
+  if (!window._evolutionWishlist.includes(clean)) {
+    window._evolutionWishlist.push(clean);
+    if (window._evolutionWishlist.length > 10) window._evolutionWishlist.shift();
+    localStorage.setItem('nx_evo_wishlist', JSON.stringify(window._evolutionWishlist));
+  }
+}
+
+// ۳. تولید درخواست ارتقای خودکار (آماده کپی و تحویل به هوش مصنوعی معمار)
+function _generateSelfUpgradeRequest() {
+  const gaps = window._evolutionWishlist.length
+    ? window._evolutionWishlist.join(' | ')
+    : 'بهینه‌سازی عمیق‌تر شبکه عصبی محلی و افزودن ماژول‌های جدید مهندسی و پزشکی';
+
+  const combinedStress = Math.round((window._userEnergyState.fatigue + window._voiceStressIndex) * 0.5);
+  const promptForArchitect = `سلام معمار، من دستیار NEXUS (Block 134) هستم. در تعاملات اخیر متوجه شدم برای پاسخ‌گویی دقیق‌تر به فرمانده نیاز به ارتقا در این زمینه‌ها دارم: [${gaps}]. لطفاً کد بلوک بعدی را با حفظ معماری Zero-GC بنویس تا از طریق مخزن گیت خودکار به‌روزرسانی شوم.`;
+
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(promptForArchitect).catch(() => {});
+  }
+
+  const report = [
+    `• وضعیت روان‌سنجی ترکیبی (چهره + صدا): شاخص تنش ${combinedStress}% | خستگی چهره ${window._userEnergyState.fatigue}%`,
+    `• کمبودهای شناسایی‌شده در لیست ارتقا: ${window._evolutionWishlist.length} مورد ثبت شده`,
+    `• متن درخواست ارتقا (به صورت خودکار در حافظه کپی شد — کافی است در چت با معمار Paste کنید):`,
+    `«${promptForArchitect}»`
+  ].join('\n');
+
+  _safeAppendChat('🧬 گزارش خودآگاهی و درخواست ارتقای خودکار (Block 134)', report, '#c7d2fe');
+  _speakPersianLesson('تحلیل وضعیت شما انجام شد و درخواست ارتقای تخصصی من در حافظه کپی گردید تا به معمار تحویل دهید.');
+}
+
+// اتصال تحلیلگر آکوستیک صدا به دکمه گفتگوی صوتی
+const _prevVoiceComp134 = _toggleLiveVoiceCompanion;
+_toggleLiveVoiceCompanion = function() {
+  _analyzeVoiceProsody(2500);
+  return _prevVoiceComp134();
+};
+
+// اتصال ثبت کمبودها به مغز مرکزی چت (اگر موضوعی جدید بود، در لیست ارتقا ثبت می‌شود)
+const _prevProcessChem134 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (raw && raw.length > 6 && !raw.startsWith('برنامه')) {
+    _logCapabilityGap(raw);
+  }
+  return _prevProcessChem134();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
