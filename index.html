@@ -6597,6 +6597,85 @@ _processChemQuery = function() {
   return _prevProcessChem116();
 };
 
+
+// =========================================================================
+// BLOCK 117: Autonomous Cognitive Decision Router (Zero-Command Intelligence)
+// =========================================================================
+const _prevProcessChem117 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  // ۱. تشخیص خودکار یادگیری مستقیم (مثلاً: Term = معادل)
+  if (raw.includes('=') && !raw.includes('==') && raw.split('=').length === 2 && raw.length < 120) {
+    return _prevProcessChem117();
+  }
+
+  // ۲. تشخیص خودکار متن خارجی (انگلیسی / آلمانی / فرانسوی / عربی) بدون نیاز به نوشتن کلمه "ترجمه"
+  const persianChars = (raw.match(/[\u0600-\u06FF]/g) || []).length;
+  const latinChars = (raw.match(/[a-zA-Z]/g) || []).length;
+  const isPureFormula = /^[A-Z][a-zA-Z0-9]+$/.test(raw);
+
+  if (latinChars > persianChars && latinChars >= 4 && !isPureFormula) {
+    inp.value = '';
+    // اگر در متن خارجی اعداد و مفاهیم مهندسی هم وجود داشت، هم ترجمه علمی و هم تحلیل مهندسی انجام می‌شود
+    await _translateToScientificPersian(raw);
+    const _m = raw.match(/[-+]?[0-9]*\.?[0-9]+/g);
+    if (_m && _m.length >= 2) {
+      _runMultiDomainSynthesis(raw, _m.map(Number));
+    }
+    return;
+  }
+
+  // ۳. اگر ورودی شامل کلیدواژه‌های تخصصی مستقیم بود، به حلگر دقیق مربوطه هدایت شود
+  const specializedTriggers = [
+    'آنتوان', 'فشار بخار', 'پنگ', 'رابینسون', 'راکتور', 'cstr', 'تقطیر', 'موازنه',
+    'رینولدز', 'lmtd', 'جرم مولی', 'نسبیت', 'نرنست', 'نفوذ', 'نانو', 'دیفرانسیل',
+    'آمار', 'تبدیل', 'هوافضا', 'تنش', 'برق', 'عمران', 'مواد', 'مخابرات', 'جانور',
+    'مصنوعی', 'صنعتی', 'آنتالپی', 'خواص', 'هایسیس', 'اسپن', 'متلب', 'فلوئنت', 'اتوکد',
+    'ویدیو', 'نمودار', 'سه بعدی', 'چهار بعدی'
+  ];
+  if (specializedTriggers.some(t => raw.toLowerCase().includes(t)) || isPureFormula) {
+    return _prevProcessChem117();
+  }
+
+  // ۴. تصمیم‌گیری هوشمند خودکار برای جملات آزاد فارسی:
+  // تشخیص بین محاسبه ترکیبی چندعلمی یا تدریس صوتی-تصویری سه‌بعدی
+  inp.value = '';
+  const _m = raw.match(/[-+]?[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?/g);
+  const nums = _m ? _m.map(Number) : [];
+  const hasChemEntity = Object.keys(CHEM_DB).some(k => raw.includes(k));
+
+  if (hasChemEntity || nums.length >= 1) {
+    // تصمیم خودکار: اجرای زنجیره علوم (ترمودینامیک + سیالات + راکتور + نرم‌افزار صنعتی)
+    _runMultiDomainSynthesis(raw, nums);
+  } else {
+    // تصمیم خودکار: انتخاب بهترین درس سه‌بعدی مرتبط با مفهوم جمله و اجرای صوتی + بصری
+    const lessonKey = Object.keys(CHEM_LESSONS).find(k => raw.includes(k)) || 'تقطیر';
+    const lesson = CHEM_LESSONS[lessonKey];
+    _start3DLessonAnimation(lesson);
+    _speakPersianLesson(lesson.script);
+    _chemAppendLog('🧠 تصمیم هوشمند خودکار (آموزش بصری + صوتی)',
+      `مفهوم مرتبط تشخیص داده شد (${lesson.title})؛ مدل سه‌بعدی و شرح صوتی به صورت خودکار فعال شدند.`, '#c084fc');
+  }
+};
+
+// اتصال هوشمند خوانشگر فایل (Block 115) به مترجم علمی (Block 116):
+// اگر فایل بارگذاری‌شده به زبان انگلیسی بود، خودش به صورت خودکار بخش کلیدی آن را به فارسی علمی ترجمه می‌کند
+const _prevOmniRead117 = _omniReadAnyFile;
+_omniReadAnyFile = async function(fileList) {
+  await _prevOmniRead117(fileList);
+  const lastCtx = window._learnedFileContext && window._learnedFileContext[window._learnedFileContext.length - 1];
+  if (lastCtx && lastCtx.summary) {
+    const enCount = (lastCtx.summary.match(/[a-zA-Z]/g) || []).length;
+    const faCount = (lastCtx.summary.match(/[\u0600-\u06FF]/g) || []).length;
+    if (enCount > faCount * 2 && enCount > 25) {
+      await _translateToScientificPersian(lastCtx.summary.slice(0, 280));
+    }
+  }
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
