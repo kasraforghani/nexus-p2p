@@ -9638,6 +9638,43 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 175: Constant-Pressure Cake Filtration & Cyclone Separator (Zero-GC)
+// =========================================================================
+function _solveFiltrationAndCyclone(volM3 = 5.0, areaM2 = 4.0, dPressBar = 2.0, gasVelMS = 18) {
+  // ۱. محاسبه زمان فیلتراسیون در فشار ثابت (معادله روت: t = (Kp/2)*(V/A)^2 + B*(V/A))
+  const dPressPa = dPressBar * 1e5;
+  const mu = 0.001; // ویسکوزیته آب (Pa.s)
+  const alphaCake = 1.2e10; // مقاومت ویژه کیک (m/kg)
+  const cs = 25; // غلظت جامدات (kg/m3)
+  const Rm = 1.5e10; // مقاومت صافی (1/m)
+
+  const Kp = (mu * alphaCake * cs) / Math.max(1000, dPressPa);
+  const B = (mu * Rm) / Math.max(1000, dPressPa);
+  const vPerA = volM3 / Math.max(0.1, areaM2);
+  const timeSec = (Kp / 2) * vPerA * vPerA + B * vPerA;
+
+  // ۲. محاسبه قطر برش ۵۰٪ سیکلون گازی (Lapple Equation: d_p50 بر حسب میکرون)
+  const wInletM = 0.15, turnsN = 5, rhoPart = 2400, muGas = 1.8e-5;
+  const dp50M = Math.sqrt((9 * muGas * wInletM) / (2 * Math.PI * turnsN * Math.max(1, gasVelMS) * rhoPart));
+  const dp50Micron = dp50M * 1e6;
+
+  const report = [
+    `• زمان فیلتراسیون (${volM3} m³ روی سطح ${areaM2} m² در فشار ${dPressBar} bar): ${(timeSec / 60).toFixed(2)} دقیقه (${timeSec.toFixed(0)} ثانیه)`,
+    `• سیکلون جداساز گازی (سرعت ورودی ${gasVelMS} m/s): قطر برش ۵۰٪ (Cut Size d_p50) = ${dp50Micron.toFixed(2)} میکرون`
+  ].join('\n');
+
+  _safeAppendChat('🌪️ شبیه‌ساز فیلتراسیون صنعتی و سیکلون (Block 175)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['فیلتراسیون', 'فیلتر', 'سیکلون', 'کیک فیلتر', 'filtration', 'cyclone'],
+    fn: (raw, n) => _solveFiltrationAndCyclone(n[0] || 5.0, n[1] || 4.0, n[2] || 2.0, n[3] || 18)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
