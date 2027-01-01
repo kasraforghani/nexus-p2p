@@ -11878,6 +11878,36 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 258: Green Ammonia Power-to-X (Renewable H2 + ASU + Haber-Bosch) (Zero-GC)
+// =========================================================================
+function _solveGreenAmmoniaP2X(renewableMW = 50, elecEffPct = 68, loadFactorPct = 85) {
+  // مصرف ویژه انرژی کل زنجیره آمونیاک سبز (~ 8.6 MWh/ton در راندمان الکترولیز 68%)
+  const specEnergyMWhTon = 8.6 * (68 / Math.max(45, elecEffPct));
+  const effectiveMW = renewableMW * (Math.min(100, Math.max(20, loadFactorPct)) / 100);
+  const nh3TonDay = (effectiveMW * 24) / specEnergyMWhTon;
+
+  // مصرف آب دمین (~ 1.6 تن آب به ازای هر تن آمونیاک) و کاهش CO2 (~ 1.85 تن CO2 در هر تن)
+  const deminWaterTonDay = nh3TonDay * 1.62;
+  const co2AvoidedTonDay = nh3TonDay * 1.85;
+
+  const report = [
+    `• توان نیروگاه تجدیدپذیر: ${renewableMW} MW (ضریب بار ${loadFactorPct}% | راندمان الکترولیز ${elecEffPct}%)`,
+    `• تولید روزانه آمونیاک سبز (Power-to-NH₃): ${nh3TonDay.toFixed(1)} ton/day (مصرف ویژه کل: ${specEnergyMWhTon.toFixed(2)} MWh/ton)`,
+    `• مصرف آب دمین: ${deminWaterTonDay.toFixed(1)} ton/day | جلوگیری از انتشار CO₂: ${co2AvoidedTonDay.toFixed(1)} ton/day`
+  ].join('\n');
+
+  _safeAppendChat('🌿 شبیه‌ساز تولید آمونیاک سبز (Power-to-X · Block 258)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['آمونیاک سبز', 'سوخت بدون کربن', 'ذخیره انرژی', 'power to x', 'green ammonia', 'p2x'],
+    fn: (raw, n) => _solveGreenAmmoniaP2X(n[0] || 50, n[1] || 68, n[2] || 85)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
