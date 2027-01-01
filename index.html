@@ -10847,6 +10847,38 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 219: Supercritical CO2 Extraction & Chrastil Solubility Solver (Zero-GC)
+// =========================================================================
+function _solveSupercriticalExtraction(pressBar = 220, tempC = 45, co2FlowKgH = 150, feedMassKg = 50) {
+  const isSupercritical = pressBar > 73.8 && tempC > 31.1;
+  // تخمین چگالی scCO2 (kg/m3) در فشار 100-350 bar و دمای 35-65 C
+  const rhoScCO2 = Math.min(950, Math.max(250, 780 + (pressBar - 200) * 1.1 - (tempC - 45) * 4.5));
+
+  // معادله کراستیل برای انحلال‌پذیری ماده موثره (g solute / kg CO2)
+  const solubilityGKg = 0.0012 * Math.pow(rhoScCO2 / 100, 3.8) * Math.exp(-1800 / (tempC + 273.15)) * 120;
+  const extractRateGH = co2FlowKgH * solubilityGKg * 0.85; // راندمان تماس بستر ۸۵٪
+  const yieldPct = Math.min(96.0, ((extractRateGH * 2.5) / Math.max(1, feedMassKg * 40)) * 100);
+
+  const report = !isSupercritical
+    ? `⚠️ شرایط (${pressBar} bar, ${tempC}°C) خارج از ناحیه فوق‌بحرانی CO₂ است (نقطه بحرانی: P > 73.8 bar و T > 31.1°C).`
+    : [
+        `• وضعیت فوق‌بحرانی فعال ✓ (${pressBar} bar | ${tempC}°C) → چگالی سیال scCO₂: ${rhoScCO2.toFixed(1)} kg/m³`,
+        `• انحلال‌پذیری تعادلی (معادله کراستیل): ${solubilityGKg.toFixed(2)} g/kg CO₂ | نرخ استخراج: ${extractRateGH.toFixed(1)} g/h`,
+        `• بازده استخراج خالص (بدون باقی‌مانده حلال سمی): ${yieldPct.toFixed(1)}% (بازیابی بسته CO₂: 98.5%)`
+      ].join('\n');
+
+  _safeAppendChat('🌿 شبیه‌ساز استخراج با سیال فوق‌بحرانی (scCO₂ · Block 219)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['فوق بحرانی', 'سیال فوق بحرانی', 'کراستیل', 'اسانس', 'کافئین زدایی', 'supercritical', 'scco2'],
+    fn: (raw, n) => _solveSupercriticalExtraction(n[0] || 220, n[1] || 45, n[2] || 150, n[3] || 50)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
