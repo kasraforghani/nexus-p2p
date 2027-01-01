@@ -9907,6 +9907,34 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 183: Polymer Engineering, Carothers Equation & PDI Solver (Zero-GC)
+// =========================================================================
+function _solvePolymerization(conversionP = 0.985, monomerMW = 104.15) {
+  const p = Math.min(0.9999, Math.max(0.01, conversionP > 1 ? conversionP / 100 : conversionP));
+  // معادله کاروترز در پلیمریزاسیون خطی هم‌مولار: Xn = 1 / (1 - p)
+  const xn = 1 / (1 - p);
+  const pdi = 1 + p; // شاخص توزیع فلوری-شولتز
+  const mn = xn * monomerMW;
+  const mw = mn * pdi;
+
+  const report = [
+    `• پیشرفت واکنش پلیمریزاسیون (p): ${(p * 100).toFixed(2)}% | جرم مولی مونومر: ${monomerMW} g/mol`,
+    `• درجه پلیمریزاسیون میانگین عددی (Xn): ${xn.toFixed(1)} واحد | شاخص چندپراکندگی (PDI): ${pdi.toFixed(3)}`,
+    `• وزن مولکولی میانگین عددی (Mn): ${Math.round(mn).toLocaleString()} g/mol | میانگین وزنی (Mw): ${Math.round(mw).toLocaleString()} g/mol`
+  ].join('\n');
+
+  _safeAppendChat('🧬 شبیه‌ساز مهندسی پلیمر و توزیع وزن مولکولی (Block 183)', report, '#c084fc');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['پلیمریزاسیون', 'وزن مولکولی', 'کاروترز', 'مونومر', 'پلیمر', 'polymer'],
+    fn: (raw, n) => _solvePolymerization(n[0] || 0.985, n[1] || 104.15)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
