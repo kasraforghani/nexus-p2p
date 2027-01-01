@@ -9536,6 +9536,41 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 172: Centrifugal Pump (NPSH Cavitation) & Compressor Solver (Zero-GC)
+// =========================================================================
+function _solvePumpAndCompressor(flowM3H = 45, headM = 35, rho = 1000, etaPct = 75, pRatio = 3.5) {
+  // ۱. محاسبات پمپ گریز از مرکز و توان شفت
+  const qM3S = flowM3H / 3600;
+  const g = 9.80665;
+  const shaftPowerKW = (rho * g * qM3S * headM) / (Math.max(10, etaPct) * 10);
+
+  // تخمین NPSH موجود (با فرض فشار اتمسفر ۱ بار، فشار بخار 0.03 بار، افت لوله 1.2 متر و ارتفاع مکش 2 متر)
+  const npshAvailM = ((101325 - 3170) / (rho * g)) + 2.0 - 1.2;
+  const npshReqM = 3.2;
+  const cavitationSafe = npshAvailM > (npshReqM + 0.5);
+
+  // ۲. محاسبه دمای خروجی کمپرسور آدیاباتیک (gamma = 1.4, T1 = 300K)
+  const gamma = 1.4;
+  const tOutK = 300 * Math.pow(Math.max(1.1, pRatio), (gamma - 1) / gamma);
+
+  const report = [
+    `• توان شفت پمپ (دبی ${flowM3H} m³/h | هد ${headM} m | راندمان ${etaPct}%): ${shaftPowerKW.toFixed(2)} kW`,
+    `• وضعیت کاویتاسیون (NPSHa = ${npshAvailM.toFixed(2)} m vs NPSHr = ${npshReqM} m): ${cavitationSafe ? '✅ ایمن (بدون کاویتاسیون)' : '⚠️ خطر وقوع کاویتاسیون!'}`,
+    `• کمپرسور گاز (نسبت فشار ${pRatio}): دمای خروجی آدیاباتیک = ${tOutK.toFixed(1)} K (${(tOutK - 273.15).toFixed(1)} °C)`
+  ].join('\n');
+
+  _safeAppendChat('⚙️ شبیه‌ساز پمپ، کاویتاسیون (NPSH) و کمپرسور (Block 172)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['پمپ', 'کاویتاسیون', 'npsh', 'کمپرسور', 'هد پمپ', 'pump'],
+    fn: (raw, n) => _solvePumpAndCompressor(n[0] || 45, n[1] || 35, n[2] || 1000, n[3] || 75, n[4] || 3.5)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
