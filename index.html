@@ -9601,6 +9601,43 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 174: Industrial Combustion Stoichiometry & Flue Gas Analyzer (Zero-GC)
+// =========================================================================
+function _solveIndustrialCombustion(fuelMolH = 100, excessAirPct = 15, carbonAtoms = 1) {
+  // موازنه احتراق کامل آلکان CnH(2n+2) با هوا (21% O2, 79% N2)
+  const hAtoms = 2 * carbonAtoms + 2;
+  const o2Theo = fuelMolH * (carbonAtoms + hAtoms / 4);
+  const o2Actual = o2Theo * (1 + excessAirPct / 100);
+  const n2Actual = o2Actual * (79 / 21);
+
+  const co2Out = fuelMolH * carbonAtoms;
+  const h2oOut = fuelMolH * (hAtoms / 2);
+  const o2Out = o2Actual - o2Theo;
+  const totalFlueDry = co2Out + o2Out + n2Actual;
+
+  const co2DryPct = (co2Out / Math.max(1, totalFlueDry)) * 100;
+  const o2DryPct = (o2Out / Math.max(1, totalFlueDry)) * 100;
+  // تخمین دمای شعله آدیاباتیک بر اساس هوای اضافی
+  const flameTempC = Math.max(1100, 1960 - excessAirPct * 8.5);
+
+  const report = [
+    `• سوخت (C${carbonAtoms}H${hAtoms} · ${fuelMolH} mol/h) با ${excessAirPct}% هوای اضافی:`,
+    `• ترکیب دودکش خشک (Dry Flue Gas): CO₂ = ${co2DryPct.toFixed(2)}% | O₂ = ${o2DryPct.toFixed(2)}% | N₂ = ${(100 - co2DryPct - o2DryPct).toFixed(2)}%`,
+    `• دمای شعله آدیاباتیک تخمینی (Adiabatic Flame Temp): ${flameTempC.toFixed(0)} °C`
+  ].join('\n');
+
+  _safeAppendChat('🔥 شبیه‌ساز احتراق صنعتی و آنالیز دودکش (Block 174)', report, '#fb923c');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['احتراق', 'دودکش', 'شعله', 'هوای اضافی', 'کوره', 'combustion'],
+    fn: (raw, n) => _solveIndustrialCombustion(n[0] || 100, n[1] || 15, n[2] || 1)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
