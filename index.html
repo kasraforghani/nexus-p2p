@@ -10128,6 +10128,40 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 191: Heterogeneous Catalyst Thiele Modulus & Effectiveness (Zero-GC)
+// =========================================================================
+function _solveCatalystThiele(radiusMm = 2.5, kRate = 1.8, dEff = 2.5e-6) {
+  const rMeters = radiusMm / 1000;
+  // محاسبه مدول تیله برای ذره کروی واکنش مرتبه اول: phi = R * sqrt(k / Deff)
+  const phi = rMeters * Math.sqrt(Math.max(1e-6, kRate) / Math.max(1e-11, dEff));
+  // محاسبه ضریب کارایی کاتالیست (Effectiveness Factor eta)
+  let eta = 1.0;
+  if (phi > 0.05) {
+    const cothPhi = 1 / Math.tanh(Math.min(50, phi));
+    eta = (3 / (phi * phi)) * (phi * cothPhi - 1);
+  }
+  const regime = phi < 0.4 ? 'کنترل واکنش سطحی (بدون محدودیت نفوذ · کارایی عالی)'
+               : (phi > 4.0 ? 'کنترل نفوذ داخلی (محدودیت شدید انتشار · کاهش اندازه پلت توصیه می‌شود)'
+               : 'ناحیه انتقالی (اثر هم‌زمان نفوذ و واکنش)');
+
+  const report = [
+    `• مشخصات پلت کاتالیست: شعاع = ${radiusMm} mm | k = ${kRate} s⁻¹ | D_eff = ${dEff.toExponential(2)} m²/s`,
+    `• مدول تیله (Thiele Modulus φ): ${phi.toFixed(3)} | ضریب کارایی کاتالیست (η): ${(eta * 100).toFixed(1)}%`,
+    `• رژیم کنترل‌کننده فرآیند: ${regime}`
+  ].join('\n');
+
+  _safeAppendChat('⚗️ شبیه‌ساز کاتالیست ناهمگن و مدول تیله (Block 191)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['مدول تیله', 'ضریب کارایی', 'کاتالیست ناهمگن', 'نفوذ داخلی', 'thiele', 'effectiveness'],
+    fn: (raw, n) => _solveCatalystThiele(n[0] || 2.5, n[1] || 1.8, n[2] || 2.5e-6)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
