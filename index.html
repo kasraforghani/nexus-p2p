@@ -11167,6 +11167,29 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 230: Unified 230-Block Master Seal & ChemEng Formula Card (Zero-GC)
+// =========================================================================
+function _showChemEngFormulaCard() {
+  const routesCount = Array.isArray(_DIRECT_FAST_ROUTES) ? _DIRECT_FAST_ROUTES.length : 0;
+  const formulas = [
+    `🏆 نسخه نهایی اکوسیستم: NEXUS Sovereign v230.0 (Blocks 1–230 · ${routesCount} موتور سریع O(1) متصل)`,
+    `• ترمودینامیک: dG = dH - T·dS | آنتوان: log10(P) = A - B/(T+C) | وانت‌هوف: Π = i·C·R·T`,
+    `• انتقال حرارت و جرم: فوریه q = -k·∇T | دیتوس-بولتر Nu = 0.023·Re^0.8·Pr^0.4 | نفوذ فیک J = -D·∇C`,
+    `• راکتور و سیالات: آرنیوس k = A·exp(-Ea/RT) | مونو μ = μmax·S/(Ks+S) | دارسی-وایسباخ ΔP = f·(L/D)·(ρv²/2)`
+  ].join('\n');
+
+  _safeAppendChat('📚 مرجع سریع فرمول‌های مهندسی شیمی (Block 230 · v230.0)', formulas, '#4be07a');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['فرمول ها', 'فرمول‌ها', 'بلوک 230', 'مرجع مهندسی', 'v230'],
+    fn: () => _showChemEngFormulaCard()
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
