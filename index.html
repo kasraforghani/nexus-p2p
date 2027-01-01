@@ -10321,6 +10321,37 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 199: Membrane Reactor Equilibrium-Shift & Photochemical Solver (Zero-GC)
+// =========================================================================
+function _solveMembraneAndPhotoReactor(eqConvPct = 48, permFactor = 2.4, wavelengthNm = 365, lampWatt = 250, quantumYield = 0.65) {
+  // ۱. شکست محدودیت تعادل در راکتور غشایی با خارج کردن محصول از محیط واکنش
+  const xEq = Math.min(0.95, eqConvPct / 100);
+  const shiftedConvPct = Math.min(98.5, (xEq + (1 - xEq) * (1 - Math.exp(-0.55 * permFactor))) * 100);
+  const gainPct = shiftedConvPct - eqConvPct;
+
+  // ۲. محاسبه شار فوتونی و نرخ واکنش فتوشیمیایی (E = h*c/lambda)
+  const hPlanck = 6.626e-34, cLight = 2.9979e8, nAvog = 6.022e23;
+  const photonEnergyJ = (hPlanck * cLight) / (Math.max(180, wavelengthNm) * 1e-9);
+  const einsteinPerHour = ((lampWatt * 3600) / photonEnergyJ) / nAvog; // مول فوتون در ساعت
+  const photoProdMolH = einsteinPerHour * quantumYield;
+
+  const report = [
+    `• راکتور غشایی (تبدیل تعادلی معمولی: ${eqConvPct}%): با عبور انتخابی محصول از غشا، تبدیل به ${shiftedConvPct.toFixed(1)}% افزایش یافت (+${gainPct.toFixed(1)}% جهش راندمان)`,
+    `• راکتور فتوشیمیایی (لامپ ${lampWatt}W در طول موج ${wavelengthNm} nm): شار فوتونی = ${einsteinPerHour.toFixed(3)} mol/h → نرخ تولید (با Φ=${quantumYield}): ${photoProdMolH.toFixed(3)} mol/h`
+  ].join('\n');
+
+  _safeAppendChat('☀️ شبیه‌ساز راکتور غشایی و فتوشیمیایی (Block 199)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['راکتور غشایی', 'فتوشیمیایی', 'بازده کوانتومی', 'کوانتومی', 'فوتون', 'membrane reactor', 'photochemical'],
+    fn: (raw, n) => _solveMembraneAndPhotoReactor(n[0] || 48, n[1] || 2.4, n[2] || 365, n[3] || 250, n[4] || 0.65)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
