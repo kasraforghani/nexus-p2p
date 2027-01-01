@@ -9571,6 +9571,36 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 173: Industrial Corrosion Rate (CPR) & Cathodic Protection (Zero-GC)
+// =========================================================================
+function _solveCorrosionAndCP(iCorrMicroA = 12, areaM2 = 50, lifeYears = 10) {
+  // محاسبه نرخ خوردگی فولاد کربنی (K=0.00327, EW=27.92, rho=7.87 g/cm3)
+  const cprMmYear = (0.00327 * iCorrMicroA * 27.92) / 7.87;
+  const allowanceMm = cprMmYear * lifeYears * 1.25; // با ضریب اطمینان ۲۵٪
+
+  // محاسبه جرم آند فداشونده منیزیم (ظرفیت الکتروشیمیایی ~ 1100 Ah/kg, بازده 0.5)
+  const currentReqAmp = (areaM2 * 0.02); // چگالی جریان حفاظتی 20 mA/m2
+  const anodeMassKg = (currentReqAmp * 8760 * lifeYears) / (1100 * 0.5 * 0.85);
+
+  const severity = cprMmYear < 0.1 ? 'مقاومت عالی (ناچیز)' : (cprMmYear < 0.5 ? 'متوسط (قابل کنترل)' : 'شدید (نیازمند پوشش و حفاظت کاتدی ⚠)');
+  const report = [
+    `• نرخ خوردگی نفوذی (CPR): ${cprMmYear.toFixed(3)} mm/year → وضعیت: ${severity}`,
+    `• حداقل ضخامت مجاز خوردگی پیشنهادی (برای ${lifeYears} سال): ${allowanceMm.toFixed(2)} mm`,
+    `• جرم آند فداشونده منیزیم مورد نیاز (سطح ${areaM2} m²): ${anodeMassKg.toFixed(1)} kg`
+  ].join('\n');
+
+  _safeAppendChat('🛡️ شبیه‌ساز خوردگی و حفاظت کاتدی تجهیزات (Block 173)', report, '#fbbf24');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['خوردگی', 'حفاظت کاتدی', 'آند', 'زنگ زدگی', 'corrosion', 'cathodic'],
+    fn: (raw, n) => _solveCorrosionAndCP(n[0] || 12, n[1] || 50, n[2] || 10)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
