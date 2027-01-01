@@ -11848,6 +11848,36 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 257: Direct Air Capture (DAC) & Solid-Amine Carbon Capture (Zero-GC)
+// =========================================================================
+function _solveDirectAirCaptureDAC(airFlowM3H = 250000, captureEffPct = 78, desorbTempC = 92) {
+  // غلظت CO2 هوا ~ 420 ppm (معادل 0.768 g CO2 در هر m3 هوا در شرایط استاندارد)
+  const co2InKgH = (airFlowM3H * 0.768) / 1000;
+  const co2CapturedKgH = co2InKgH * (Math.min(92, Math.max(40, captureEffPct)) / 100);
+  const co2TonsYr = (co2CapturedKgH * 8200) / 1000;
+
+  // انرژی ویژه DAC: ~ 1.4 GJ/ton الکتریکی + 5.2 GJ/ton حرارتی کم‌دما (85-100 C)
+  const thermalGJTon = 5.2 * (desorbTempC / 92);
+  const elecKWhTon = 390;
+
+  const report = [
+    `• دبی هوای عبوری فن‌های DAC: ${airFlowM3H.toLocaleString()} m³/h (غلظت محیطی: 420 ppm | راندمان جذب: ${captureEffPct}%)`,
+    `• نرخ جذب کربن خالص: ${co2CapturedKgH.toFixed(1)} kg/h → ظرفیت سالانه: ${co2TonsYr.toFixed(1)} تن CO₂/سال`,
+    `• مصرف انرژی ویژه واجذب (${desorbTempC}°C): حرارتی = ${thermalGJTon.toFixed(2)} GJ/ton | الکتریکی = ${elecKWhTon} kWh/ton CO₂`
+  ].join('\n');
+
+  _safeAppendChat('🌍 شبیه‌ساز جذب مستقیم کربن از هوا (DAC · Block 257)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['جذب مستقیم کربن', 'کربن منفی', 'شکار کربن', 'جاذب آمینی', 'dac', 'direct air capture', 'carbon capture'],
+    fn: (raw, n) => _solveDirectAirCaptureDAC(n[0] || 250000, n[1] || 78, n[2] || 92)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
