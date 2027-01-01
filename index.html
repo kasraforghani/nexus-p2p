@@ -9807,6 +9807,39 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 180: Green Hydrogen Electrolysis & PEM Fuel Cell Solver (Zero-GC)
+// =========================================================================
+function _solveHydrogenAndFuelCell(currentAmp = 500, cellsCount = 40, cellVolt = 1.85) {
+  // قانون فارادی برای تولید هیدروژن: m_H2 (kg/h) = (I * N * M_H2 * 3600) / (2 * F * 1000)
+  const F = 96485.33;
+  const h2KgH = (currentAmp * cellsCount * 2.016 * 3600) / (2 * F * 1000);
+  const h2Nm3H = (h2KgH / 0.08988);
+  const powerInputKW = (currentAmp * cellsCount * cellVolt) / 1000;
+  // راندمان حرارتی الکترولیز نسبت به ولتاژ ترمونوترال (1.48V)
+  const elecEffPct = Math.min(98, (1.48 / Math.max(1.48, cellVolt)) * 100);
+
+  // تحلیل حالت معکوس: پیل سوختی PEM با ولتاژ نامی 0.72V
+  const fcPowerKW = (currentAmp * cellsCount * 0.72) / 1000;
+  const fcEffPct = (0.72 / 1.23) * 100;
+
+  const report = [
+    `• الکترولیز آب (${currentAmp} A × ${cellsCount} سلول در ${cellVolt} V): تولید ${h2KgH.toFixed(3)} kg/h (${h2Nm3H.toFixed(2)} Nm³/h) هیدروژن`,
+    `• توان الکتریکی مصرفی: ${powerInputKW.toFixed(2)} kW | راندمان الکترولیز: ${elecEffPct.toFixed(1)}%`,
+    `• عملکرد معکوس (پیل سوختی PEM در 0.72V): توان تولیدی = ${fcPowerKW.toFixed(2)} kW (راندمان الکتروشیمیایی: ${fcEffPct.toFixed(1)}%)`
+  ].join('\n');
+
+  _safeAppendChat('⚡ شبیه‌ساز هیدروژن سبز و پیل سوختی (Block 180)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['هیدروژن', 'پیل سوختی', 'الکترولیز', 'hydrogen', 'fuel cell', 'pem'],
+    fn: (raw, n) => _solveHydrogenAndFuelCell(n[0] || 500, n[1] || 40, n[2] || 1.85)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
