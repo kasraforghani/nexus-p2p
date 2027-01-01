@@ -11218,6 +11218,37 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 233: Fluidized Bed Heat Transfer & Immersed Cooling Coil (Zero-GC)
+// =========================================================================
+function _solveFluidizedBedHeatTransfer(qReactionKW = 850, dpMicron = 220, rhoPart = 1850, tBedC = 320, tCoolantC = 180) {
+  // همبستگی زابرودسکی (Zabrodsky Correlation) برای ضریب انتقال حرارت بستر سیال به لوله غوطه‌ور
+  const dpMeters = Math.max(50, dpMicron) * 1e-6;
+  const kGas = 0.042; // رسانایی حرارتی گاز در دمای بالا (W/m.K)
+  const hwCoeff = 35.8 * Math.pow(rhoPart, 0.2) * Math.pow(kGas, 0.6) * Math.pow(dpMeters, -0.36);
+
+  const dT = Math.max(15, tBedC - tCoolantC);
+  const coilAreaM2 = (qReactionKW * 1000) / (hwCoeff * dT);
+  // تعداد لوله‌های عمودی با قطر 38mm و طول 3.5 متر
+  const tubesCount = Math.ceil(coilAreaM2 / (Math.PI * 0.038 * 3.5));
+
+  const report = [
+    `• ضریب انتقال حرارت بستر سیال به لوله (h_w · ذرات ${dpMicron} µm): ${hwCoeff.toFixed(1)} W/(m²·K) (حدود ۱۰ برابر انتقال حرارت گازی معمولی ✓)`,
+    `• بار حرارتی واکنش: ${qReactionKW} kW (اختلاف دما ΔT = ${dT}°C) → سطح کویل غوطه‌ور مورد نیاز: ${coilAreaM2.toFixed(2)} m²`,
+    `• تعداد لوله‌های خنک‌کننده پیشنهادی درون بستر: ${tubesCount} لوله استاندارد`
+  ].join('\n');
+
+  _safeAppendChat('♨️ شبیه‌ساز انتقال حرارت بستر سیال و کویل غوطه‌ور (Block 233)', report, '#fb923c');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['کویل غوطه ور', 'کویل خنک کننده', 'انتقال حرارت بستر', 'زابرودسکی', 'immersed coil', 'zabrodsky'],
+    fn: (raw, n) => _solveFluidizedBedHeatTransfer(n[0] || 850, n[1] || 220, n[2] || 1850, n[3] || 320, n[4] || 180)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
