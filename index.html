@@ -11336,6 +11336,42 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 237: Gas Permeation Membrane (CO2/CH4 Biogas & H2 Recovery) (Zero-GC)
+// =========================================================================
+function _solveGasPermeationMembrane(feedNm3H = 1200, xFeedPct = 38, alphaSel = 35, stageCut = 0.42, pFeedBar = 28) {
+  // مدل جداسازی غشایی بر اساس گزینش‌پذیری α (مثلاً CO2/CH4 در غشای پلی‌آمید α = 35)
+  const xf = Math.min(0.95, Math.max(0.05, xFeedPct / 100));
+  const theta = Math.min(0.85, Math.max(0.1, stageCut));
+  // محاسبه کسر مولی جزء سریع‌نفوذ (CO2 یا H2) در جریان عبوری (Permeate)
+  const aCoeff = alphaSel - 1;
+  const bCoeff = 1 - alphaSel - (1 / theta) - aCoeff * (xf / theta);
+  const cCoeff = (alphaSel * xf) / theta;
+  const disc = Math.max(0, bCoeff * bCoeff - 4 * aCoeff * cCoeff);
+  const yp = Math.min(0.995, (-bCoeff - Math.sqrt(disc)) / (2 * Math.max(0.1, aCoeff)));
+  const xr = Math.max(0.005, (xf - theta * yp) / Math.max(0.05, 1 - theta));
+
+  // تخمین سطح غشای الیاف توخالی مورد نیاز (با نفوذپذیری 120 GPU)
+  const permFlowNm3H = feedNm3H * theta;
+  const areaReqM2 = (permFlowNm3H * 1000) / (Math.max(5, pFeedBar) * 18.5);
+
+  const report = [
+    `• خوراک گاز: ${feedNm3H} Nm³/h (جزء نفوذپذیر: ${xFeedPct}% | فشار خوراک: ${pFeedBar} bar | α = ${alphaSel} | Stage Cut = ${theta})`,
+    `• خلوص جریان عبوری (Permeate): ${(yp * 100).toFixed(1)}% | جریان باقی‌مانده تصفیه‌شده (Retentate): ${((1 - xr) * 100).toFixed(1)}% خالص`,
+    `• سطح ماژول‌های غشایی الیاف توخالی مورد نیاز: ${areaReqM2.toFixed(1)} m²`
+  ].join('\n');
+
+  _safeAppendChat('🕸️ شبیه‌ساز جداسازی غشایی گازها (Block 237)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['غشای گازی', 'نفوذ گازی', 'بیوگاز', 'الیاف توخالی', 'گزینش پذیری', 'gas membrane', 'permeation'],
+    fn: (raw, n) => _solveGasPermeationMembrane(n[0] || 1200, n[1] || 38, n[2] || 35, n[3] || 0.42, n[4] || 28)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
