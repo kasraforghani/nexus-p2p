@@ -8643,6 +8643,123 @@ _processChemQuery = async function() {
   return _prevProcessChem153();
 };
 
+
+// =========================================================================
+// BLOCK 154: Continuous Lecture Scribe & Interactive VLE Phase Simulator
+// =========================================================================
+let _lectureRec = null;
+let _lectureNotes = [];
+
+function _toggleLectureScribe() {
+  const btn = document.getElementById('b-lecture-scribe');
+  if (_lectureRec) {
+    try { _lectureRec.stop(); } catch (e) {}
+    _lectureRec = null;
+    if (btn) { btn.textContent = '📝 جزوه‌نویس کلاس'; btn.style.background = '#3b0764'; }
+    if (_lectureNotes.length > 0) {
+      const fullNote = [
+        '================================================',
+        '  جزوه خودکار کلاس مهندسی شیمی (NEXUS Scribe)',
+        '  تاریخ: ' + new Date().toLocaleString('fa-IR'),
+        '================================================',
+        '',
+        ..._lectureNotes
+      ].join('\n');
+      if (typeof _downloadTextArtifact === 'function') {
+        _downloadTextArtifact('NEXUS_Lecture_Notes.txt', fullNote);
+      }
+      _safeAppendChat('📝 جزوه کلاس ذخیره شد', `${_lectureNotes.length} بند از صحبت‌های کلاس ضبط و در فایل NEXUS_Lecture_Notes.txt ذخیره گردید.`, '#f3e8ff');
+    }
+    return;
+  }
+
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    return _safeAppendChat('⚠️ عدم پشتیبانی گفتار', 'موتور ضبط پیوسته گفتار در این دستگاه فعال نیست.', '#ef4444');
+  }
+
+  _lectureNotes = [];
+  _lectureRec = new SpeechRec();
+  _lectureRec.lang = 'fa-IR';
+  _lectureRec.continuous = true;
+  _lectureRec.interimResults = false;
+
+  _lectureRec.onresult = (e) => {
+    const res = e.results[e.results.length - 1];
+    if (res && res.isFinal) {
+      const line = res[0].transcript.trim();
+      const stamp = new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+      _lectureNotes.push(`[${stamp}] ${line}`);
+      _safeAppendChat(`🎙️ یادداشت ثبت شد (${_lectureNotes.length})`, line, '#e9d5ff');
+    }
+  };
+
+  _lectureRec.onend = () => {
+    if (_lectureRec) { try { _lectureRec.start(); } catch (e) {} }
+  };
+
+  _lectureRec.start();
+  if (btn) { btn.textContent = '⏹️ پایان و ذخیره جزوه'; btn.style.background = '#991b1b'; }
+  _safeAppendChat('📝 حالت جزوه‌نویس هوشمند فعال شد', 'در حال گوش دادن پیوسته به کلاس و تبدیل گفتار به جزوه ساختاریافته...', '#f3e8ff');
+}
+
+// رسم تعاملی نمودار تعادل فازی بخار-مایع (y-x VLE Equilibrium Curve) روی کنواس
+function _renderVLEPhaseDiagram(alpha = 2.45) {
+  const box = document.getElementById('studio-3d-box');
+  if (box) box.style.display = 'block';
+  const cvs = document.getElementById('canvas-3d');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const W = cvs.width, H = cvs.height, pad = 18;
+
+  ctx.clearRect(0, 0, W, H);
+  // رسم کادر نمودار و خط قطری y = x
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+  ctx.strokeRect(pad, pad, W - 2*pad, H - 2*pad);
+  ctx.beginPath();
+  ctx.moveTo(pad, H - pad);
+  ctx.lineTo(W - pad, pad);
+  ctx.stroke();
+
+  // رسم منحنی تعادل y = (α * x) / (1 + (α - 1) * x)
+  ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 0; i <= 50; i++) {
+    const x = i / 50;
+    const y = (alpha * x) / (1 + (alpha - 1) * x);
+    const px = pad + x * (W - 2*pad);
+    const py = (H - pad) - y * (H - 2*pad);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#a7f3d0';
+  ctx.font = '10px monospace';
+  ctx.fillText(`VLE y-x Curve (α = ${alpha.toFixed(2)})`, pad + 6, pad + 12);
+
+  _safeAppendChat('📈 نمودار تعادل فازی بخار-مایع (VLE) رسم شد',
+    `فراریت نسبی α = ${alpha.toFixed(2)} | منحنی سبز نشان‌دهنده ترکیب فاز بخار در تعادل با مایع (y-x) برای طراحی برج تقطیر است.`, '#a7f3d0');
+}
+
+const _prevProcessChem154 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  if (raw.includes('vle') || raw.includes('نمودار فازی') || raw.includes('تعادل فازی')) {
+    inp.value = '';
+    const _m = raw.match(/[-+]?[0-9]*\.?[0-9]+/g);
+    const alpha = _m ? parseFloat(_m[0]) : 2.45;
+    return _renderVLEPhaseDiagram(alpha > 1 ? alpha : 2.45);
+  }
+  if (raw.includes('جزوه') || raw.includes('یادداشت کلاس')) {
+    inp.value = '';
+    return _toggleLectureScribe();
+  }
+  return _prevProcessChem154();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
