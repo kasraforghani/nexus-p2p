@@ -10418,6 +10418,43 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 202: Lab Error Propagation & Least-Squares Regression (Zero-GC)
+// =========================================================================
+function _solveLabRegressionAndError(nums) {
+  // اگر حداقل ۴ عدد به صورت جفت‌های (x1, y1, x2, y2, ...) داده شود، برازش خطی انجام می‌شود
+  if (nums.length >= 4 && nums.length % 2 === 0) {
+    const n = nums.length / 2;
+    let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0;
+    for (let i = 0; i < nums.length; i += 2) {
+      const x = nums[i], y = nums[i + 1];
+      sumX += x; sumY += y; sumXY += x * y; sumX2 += x * x; sumY2 += y * y;
+    }
+    const denom = n * sumX2 - sumX * sumX;
+    const slope = Math.abs(denom) > 1e-9 ? (n * sumXY - sumX * sumY) / denom : 0;
+    const intercept = (sumY - slope * sumX) / n;
+    const rDen = Math.sqrt(Math.max(1e-9, (n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY)));
+    const rSq = Math.min(1, Math.pow((n * sumXY - sumX * sumY) / rDen, 2));
+
+    return _safeAppendChat('📈 برازش منحنی حداقل مربعات آزمایشگاهی (Block 202)',
+      `• تعداد نقاط تجربی: ${n} جفت داده\n• معادله خط برازش‌شده: y = ${slope.toFixed(4)}x ${intercept >= 0 ? '+' : '-'} ${Math.abs(intercept).toFixed(4)}\n• ضریب تعیین (R²): ${rSq.toFixed(5)} (${rSq > 0.98 ? 'تطابق عالی ✓' : 'دارای پراکندگی تجربی'})`, '#38bdf8');
+  }
+
+  // محاسبه انتشار خطای گاوسی برای ۳ پارامتر اندازه‌گیری با درصد خطای داده‌شده (پیش‌فرض: 2%, 1.5%, 3%)
+  const e1 = nums[0] || 2.0, e2 = nums[1] || 1.5, e3 = nums[2] || 3.0;
+  const totalRelErrPct = Math.sqrt(e1 * e1 + e2 * e2 + e3 * e3);
+  return _safeAppendChat('📏 محاسبه انتشار عدم قطعیت آزمایشگاهی (Block 202)',
+    `• خطای نسبی ابزارهای اندازه‌گیری: ±${e1}% ، ±${e2}% ، ±${e3}%\n• عدم قطعیت کل ترکیب‌شده (RSS Error Propagation): ±${totalRelErrPct.toFixed(2)}%`, '#fbbf24');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['برازش', 'رگرسیون', 'حداقل مربعات', 'انتشار خطا', 'عدم قطعیت', 'regression', 'error propagation'],
+    fn: (raw, n) => _solveLabRegressionAndError(n)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
