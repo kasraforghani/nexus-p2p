@@ -11249,6 +11249,35 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 234: LNG Liquefaction (C3MR Mixed Refrigerant) & Cryogenic Solver (Zero-GC)
+// =========================================================================
+function _solveLNGLiquefaction(gasFlowMMSCFD = 150, feedPressBar = 55, ambientTempC = 32) {
+  // تبدیل MMSCFD به تن در روز LNG (1 MMSCFD ≈ 19.2 ton/day LNG)
+  const lngTonDay = gasFlowMMSCFD * 19.2 * 0.96; // با لحاظ ۴٪ مصرف سوخت داخلی
+  const lngM3Day = lngTonDay / 0.45; // چگالی LNG ~ 450 kg/m3 (کاهش حجم ۶۰۰ برابری)
+
+  // مصرف ویژه انرژی مایع‌سازی (~ 285 kWh/ton LNG در دمای محیط 32 C)
+  const specPowerKWhTon = 285 * (1 + Math.max(0, ambientTempC - 25) * 0.012) * Math.pow(55 / Math.max(25, feedPressBar), 0.15);
+  const compPowerMW = (lngTonDay * specPowerKWhTon) / (24 * 1000);
+
+  const report = [
+    `• خوراک گاز شیرین: ${gasFlowMMSCFD} MMSCFD (فشار ${feedPressBar} bar | دمای محیط ${ambientTempC}°C) → دمای مایع‌سازی: -162°C`,
+    `• تولید روزانه LNG: ${lngTonDay.toFixed(0)} ton/day (حجم مایع برودتی: ${lngM3Day.toFixed(0)} m³/day · فشرده‌سازی ۶۰۰ برابری ✓)`,
+    `• توان کل کمپرسورهای برودتی (C3MR): ${compPowerMW.toFixed(2)} MW (مصرف ویژه: ${specPowerKWhTon.toFixed(1)} kWh/ton LNG)`
+  ].join('\n');
+
+  _safeAppendChat('❄️ شبیه‌ساز مایع‌سازی گاز طبیعی (LNG · Block 234)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['مایع سازی', 'مایع‌سازی', 'گاز طبیعی مایع', 'مبرد مختلط', 'lng', 'c3mr', 'liquefaction'],
+    fn: (raw, n) => _solveLNGLiquefaction(n[0] || 150, n[1] || 55, n[2] || 32)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
