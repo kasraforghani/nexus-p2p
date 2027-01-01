@@ -9406,6 +9406,34 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 168: Industrial Crystallization & Crystal Yield Solver (Zero-GC)
+// =========================================================================
+function _solveIndustrialCrystallization(feedMassKg = 1000, cInit = 0.42, cSatFinal = 0.18, hydrateRatio = 1.65) {
+  // محاسبه بازده تبلور با لحاظ کردن آب تبلور (Hydrate Molecular Weight Ratio)
+  const num = feedMassKg * (cInit - cSatFinal);
+  const den = Math.max(0.05, (1 / hydrateRatio) - cSatFinal);
+  const crystalYieldKg = Math.max(0, num / den);
+  const motherLiquorKg = Math.max(0, feedMassKg - crystalYieldKg);
+  const supersatRatio = cInit / Math.max(0.01, cSatFinal);
+
+  const report = [
+    `• خوراک اولیه: ${feedMassKg} kg (غلظت اولیه: ${(cInit*100).toFixed(1)}% → حلالیت نهایی: ${(cSatFinal*100).toFixed(1)}%)`,
+    `• جرم بلورهای تولیدشده (با ضریب هیدراته ${hydrateRatio}): ${crystalYieldKg.toFixed(1)} kg`,
+    `• جرم محلول مادر باقی‌مانده (Mother Liquor): ${motherLiquorKg.toFixed(1)} kg | نسبت فوق‌اشباعی: ${supersatRatio.toFixed(2)}`
+  ].join('\n');
+
+  _safeAppendChat('💎 شبیه‌ساز تبلور صنعتی و انحلال‌پذیری (Block 168)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['تبلور', 'کریستال', 'انحلال پذیری', 'فوق اشباع', 'crystallization'],
+    fn: (raw, n) => _solveIndustrialCrystallization(n[0] || 1000, n[1] || 0.42, n[2] || 0.18, n[3] || 1.65)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
