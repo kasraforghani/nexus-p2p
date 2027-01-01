@@ -9020,6 +9020,40 @@ _processChemQuery = async function() {
   return _prevProcessChem158();
 };
 
+
+// =========================================================================
+// BLOCK 160: Pinch Analysis Heat Integration & Sealed Master v160 (Zero-GC)
+// =========================================================================
+function _solvePinchHeatIntegration(tHotIn = 220, tHotOut = 90, tColdIn = 40, tColdOut = 180, dTmin = 10) {
+  const pinchHot = tColdIn + dTmin;
+  const pinchCold = tColdIn;
+  const heatRecoveredKW = Math.max(0, (Math.min(tHotIn, tColdOut + dTmin) - Math.max(tHotOut, pinchHot)) * 2.4);
+  const hotUtilityMinKW = Math.max(0, (tColdOut - (tHotIn - dTmin)) * 2.1);
+
+  const report = [
+    `• نقطه پینچ حرارتی (Pinch Point): جریان گرم = ${pinchHot}°C | جریان سرد = ${pinchCold}°C (با ΔT_min = ${dTmin}°C)`,
+    `• حداکثر حرارت بازیافتی داخلی (Heat Recovery): ${heatRecoveredKW.toFixed(1)} kW`,
+    `• حداقل نیاز به بویلر خارجی (Q_H,min): ${hotUtilityMinKW.toFixed(1)} kW`
+  ].join('\n');
+
+  _safeAppendChat('♨️ تحلیل شبکه تبادل حرارت پینچ (Pinch HEN · Block 160)', report, '#fbbf24');
+}
+
+const _prevProcessChem160 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  if (raw.includes('پینچ') || raw.includes('یکپارچه سازی حرارتی') || raw.includes('نقطه پینچ')) {
+    inp.value = '';
+    const _m = raw.match(/[-+]?[0-9]*\.?[0-9]+/g);
+    const n = _m ? _m.map(Number) : [];
+    return _solvePinchHeatIntegration(n[0] || 220, n[1] || 90, n[2] || 40, n[3] || 180, n[4] || 10);
+  }
+  return _prevProcessChem160();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
