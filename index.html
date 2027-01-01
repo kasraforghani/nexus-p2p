@@ -9999,6 +9999,39 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 186: Adsorption Isotherms (Langmuir/Freundlich) & Bed Breakthrough
+// =========================================================================
+function _solveAdsorptionIsotherms(cEqMgL = 25, qMaxMgG = 180, kLangmuir = 0.08, bedMassKg = 120, flowM3H = 4.0) {
+  // ۱. ایزوترم تک‌لایه لانگمویر: qe = (qmax * KL * Ce) / (1 + KL * Ce)
+  const qeLangmuir = (qMaxMgG * kLangmuir * cEqMgL) / (1 + kLangmuir * cEqMgL);
+  const rL = 1 / (1 + kLangmuir * cEqMgL); // فاکتور جداسازی مطلوب: 0 < RL < 1
+
+  // ۲. ایزوترم تجربی فروندلیش: qe = KF * Ce^(1/n) (با KF=22, n=2.2)
+  const qeFreundlich = 22 * Math.pow(Math.max(0.1, cEqMgL), 1 / 2.2);
+
+  // ۳. زمان شکست ستون بستر ثابت (Breakthrough Time بر حسب ساعت)
+  const totalCapGrams = bedMassKg * qeLangmuir;
+  const massLoadGramsH = flowM3H * cEqMgL;
+  const breakthroughHours = (totalCapGrams / Math.max(0.1, massLoadGramsH)) * 0.82;
+
+  const report = [
+    `• ظرفیت جذب تعادلی لانگمویر: ${qeLangmuir.toFixed(2)} mg/g (فاکتور جداسازی RL = ${rL.toFixed(3)} → مطلوب ✓)`,
+    `• ظرفیت جذب تعادلی فروندلیش: ${qeFreundlich.toFixed(2)} mg/g (در غلظت تعادلی ${cEqMgL} mg/L)`,
+    `• زمان شکست بستر ثابت (${bedMassKg} kg جاذب با دبی ${flowM3H} m³/h): ${breakthroughHours.toFixed(1)} ساعت`
+  ].join('\n');
+
+  _safeAppendChat('🧲 شبیه‌ساز جذب سطحی و ایزوترم‌ها (Block 186)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['جذب سطحی', 'لانگمویر', 'فروندلیش', 'کربن فعال', 'ایزوترم', 'adsorption', 'langmuir'],
+    fn: (raw, n) => _solveAdsorptionIsotherms(n[0] || 25, n[1] || 180, n[2] || 0.08, n[3] || 120, n[4] || 4.0)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
