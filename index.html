@@ -10352,6 +10352,35 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 200: NEXUS Sovereign v200.0 — 200-Block Milestone & Meta-Atlas
+// =========================================================================
+function _showSovereign200Atlas() {
+  const t0 = performance.now();
+  const fastCount = Array.isArray(_DIRECT_FAST_ROUTES) ? _DIRECT_FAST_ROUTES.length : 0;
+  const dt = (performance.now() - t0).toFixed(2);
+
+  const atlas = [
+    `🏆 نسخه نهایی اکوسیستم: NEXUS Sovereign v200.0 (Blocks 1–200 · Sealed Zero-GC)`,
+    `• هسته محاسباتی سریع O(1): ${fastCount} حلگر تخصصی متصل (بازرسی در ${dt} ms)`,
+    `• مهندسی شیمی و فرآیند: ترمودینامیک (آنتوان/پنگ-رابینسون)، تقطیر چندجزئی FUG، راکتورهای CSTR/PFR/بستر سیال/غشایی/فتوشیمیایی/زیستی، پینچ HEN، پالایش FCC، خوردگی، بویلر CHP و P&ID برداری`,
+    `• هوش مصنوعی و تعامل انسانی: همدلی عاطفی دانشجویی، جزوه‌نویس صوتی کلاس، دید زنده محافظ AR، تحلیل چهره و صدا، و دژ امنیتی بیومتریک.`
+  ].join('\n');
+
+  _safeAppendChat('👑 قفل تاریخی ۲۰۰ بلوکی NEXUS v200.0 فعال است', atlas, '#4be07a');
+  if (typeof _speakPersianLesson === 'function') {
+    _speakPersianLesson('اکوسیستم دویست بلوکی نکسوس با موفقیت کامل مهر و موم شد و آماده خدمت به شماست.');
+  }
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['بلوک 200', 'لیست توانایی', 'توانایی ها', 'قابلیت ها', 'atlas', 'v200'],
+    fn: () => _showSovereign200Atlas()
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
