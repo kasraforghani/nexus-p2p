@@ -10593,6 +10593,38 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 209: Haber-Bosch Ammonia Synthesis, Recycle & Purge Solver (Zero-GC)
+// =========================================================================
+function _solveHaberBoschLoop(freshFeedMolH = 1000, tempC = 450, pressBar = 200, inertPct = 1.5, purgeFrac = 0.06) {
+  // مدل ترمودینامیکی-سینتیکی تبدیل تک‌گذر آمونیاک در راکتور کاتالیستی
+  const pFactor = Math.pow(Math.max(50, pressBar) / 200, 0.42);
+  const tPenalty = Math.max(0.45, 1.0 - (tempC - 400) * 0.0028);
+  const singlePassConv = Math.min(0.38, 0.24 * pFactor * tPenalty);
+
+  // تبدیل کلی حلقه با جریان برگشتی و تخلیه گازهای بی‌اثر (Inert Purge Balance)
+  const inertIn = freshFeedMolH * (inertPct / 100);
+  const overallConv = Math.min(0.975, (singlePassConv * (1 - purgeFrac)) / (singlePassConv + purgeFrac * (1 - singlePassConv)));
+  const nh3ProducedMolH = (freshFeedMolH - inertIn) * 0.5 * overallConv;
+  const nh3TonDay = (nh3ProducedMolH * 17.031 * 24) / 1e6;
+
+  const report = [
+    `• شرایط سنتز هابر-بوش: دما = ${tempC}°C | فشار = ${pressBar} bar | گاز بی‌اثر ورودی = ${inertPct}%`,
+    `• تبدیل تک‌گذر راکتور (Single-Pass): ${(singlePassConv * 100).toFixed(1)}% → تبدیل کلی حلقه با برگشت: ${(overallConv * 100).toFixed(1)}%`,
+    `• دبی تولید آمونیاک خالص: ${nh3ProducedMolH.toFixed(1)} mol/h (${nh3TonDay.toFixed(2)} تن در روز) | کسر تخلیه (Purge): ${(purgeFrac * 100).toFixed(1)}%`
+  ].join('\n');
+
+  _safeAppendChat('🏭 شبیه‌ساز تولید آمونیاک و حلقه هابر-بوش (Block 209)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['هابر', 'بوش', 'آمونیاک', 'حلقه برگشت', 'گاز بی اثر', 'haber', 'bosch', 'ammonia'],
+    fn: (raw, n) => _solveHaberBoschLoop(n[0] || 1000, n[1] || 450, n[2] || 200, n[3] || 1.5, n[4] || 0.06)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
