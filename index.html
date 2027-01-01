@@ -9840,6 +9840,39 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 181: Solid-State Crystallography & X-Ray Diffraction Solver (Zero-GC)
+// =========================================================================
+function _solveCrystalLattice(latticeAngstrom = 4.05, atomicMass = 26.98, twoThetaDeg = 38.5, isBCC = false) {
+  // محاسبه چگالی تئوری بلور: FCC (n=4, APF=0.74) یا BCC (n=2, APF=0.68)
+  const nAtoms = isBCC ? 2 : 4;
+  const apf = isBCC ? 0.68 : 0.74;
+  const structName = isBCC ? 'مکعبی مرکزپر (BCC)' : 'مکعبی وجوه مرکزپر (FCC)';
+  const aCm = latticeAngstrom * 1e-8;
+  const nAvogadro = 6.02214e23;
+  const densityGcm3 = (nAtoms * atomicMass) / (Math.pow(aCm, 3) * nAvogadro);
+
+  // قانون پراش براگ (Cu K-alpha = 1.5406 Angstrom)
+  const thetaRad = ((twoThetaDeg / 2) * Math.PI) / 180;
+  const dSpacingAng = 1.5406 / (2 * Math.max(1e-4, Math.sin(thetaRad)));
+
+  const report = [
+    `• ساختار کریستالی: ${structName} (ضریب تراکم اتمی APF = ${apf}) | ثابت شبکه a = ${latticeAngstrom} Å`,
+    `• چگالی تئوری شبکه بلوری: ${densityGcm3.toFixed(3)} g/cm³ (جرم اتمی = ${atomicMass} g/mol)`,
+    `• پراش پرتو ایکس (زاویه 2θ = ${twoThetaDeg}°): فاصله صفحات بلوری d = ${dSpacingAng.toFixed(4)} Å`
+  ].join('\n');
+
+  _safeAppendChat('🔬 شبیه‌ساز کریستالوگرافی و ساختار جامدات (Block 181)', report, '#c084fc');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['شبکه بلوری', 'کریستالوگرافی', 'پراش', 'براگ', 'حالت جامد', 'fcc', 'bcc'],
+    fn: (raw, n) => _solveCrystalLattice(n[0] || 4.05, n[1] || 26.98, n[2] || 38.5, raw.toLowerCase().includes('bcc'))
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
