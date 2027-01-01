@@ -9873,6 +9873,40 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 182: Molecular Dynamics & Lennard-Jones 12-6 Potential (Zero-GC)
+// =========================================================================
+function _solveLennardJonesMD(rAng = 3.8, sigmaAng = 3.405, epsKelvin = 119.8) {
+  // محاسبه پتانسیل لنارد-جونز 12-6 (پارامترهای پیش‌فرض برای آرگون: sigma=3.405 A, eps/kB=119.8 K)
+  const sr = sigmaAng / Math.max(0.5, rAng);
+  const sr6 = Math.pow(sr, 6);
+  const sr12 = sr6 * sr6;
+  const vOverKb = 4 * epsKelvin * (sr12 - sr6); // بر حسب کلوین
+  const vKJmol = (vOverKb * 8.31446) / 1000;
+
+  // فاصله تعادلی حداقل انرژی: r_min = 2^(1/6) * sigma
+  const rMinAng = Math.pow(2, 1/6) * sigmaAng;
+  const regime = rAng < sigmaAng ? 'ناحیه دافعه شدید هسته‌ای (Repulsive Core)'
+               : (Math.abs(rAng - rMinAng) < 0.15 ? 'نقطه تعادل پایدار مولکولی (Potential Minimum)'
+               : 'ناحیه جاذبه واندروالس (Attractive Tail)');
+
+  const report = [
+    `• پارامترهای مولکولی: σ = ${sigmaAng} Å | ε/kB = ${epsKelvin} K | فاصله بین‌مولکولی r = ${rAng} Å`,
+    `• انرژی پتانسیل لنارد-جونز V(r): ${vKJmol.toFixed(4)} kJ/mol (${vOverKb.toFixed(1)} K)`,
+    `• فاصله تعادلی حداقل انرژی (r_min): ${rMinAng.toFixed(3)} Å → وضعیت نیرو: ${regime}`
+  ].join('\n');
+
+  _safeAppendChat('⚛️ شبیه‌ساز دینامیک مولکولی و لنارد-جونز (Block 182)', report, '#c084fc');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['لنارد جونز', 'دینامیک مولکولی', 'بین مولکولی', 'واندروالس', 'lennard', 'molecular dynamics'],
+    fn: (raw, n) => _solveLennardJonesMD(n[0] || 3.8, n[1] || 3.405, n[2] || 119.8)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
