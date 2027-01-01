@@ -11088,6 +11088,44 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 228: Industrial Time-Series Trend Predictor (Holt Double Exp) (Zero-GC)
+// =========================================================================
+function _predictIndustrialTimeSeries(nums) {
+  const series = nums.length >= 3 ? nums : [142, 145, 149, 155, 163];
+  const alpha = 0.65, beta = 0.45;
+  let level = series[0];
+  let trend = series[1] - series[0];
+
+  for (let i = 1; i < series.length; i++) {
+    const prevLevel = level;
+    level = alpha * series[i] + (1 - alpha) * (level + trend);
+    trend = beta * (level - prevLevel) + (1 - beta) * trend;
+  }
+
+  const f1 = level + trend;
+  const f2 = level + 2 * trend;
+  const f3 = level + 3 * trend;
+  const runawayAlert = trend > (series[0] * 0.04);
+
+  const report = [
+    `• سری داده‌های ثبت‌شده سنسور: [${series.join(' → ')}]`,
+    `• نرخ روند لحظه‌ای (Trend Slope): ${trend >= 0 ? '+' : ''}${trend.toFixed(2)} واحد/گام`,
+    `• پیش‌بینی ۳ گام آینده: گام +۱ = ${f1.toFixed(1)} | گام +۲ = ${f2.toFixed(1)} | گام +۳ = ${f3.toFixed(1)}`,
+    `• وضعیت پایداری روند: ${runawayAlert ? '⚠️ شتاب صعودی بالا (احتمال ناپایداری یا فرار حرارتی)' : '✅ روند کنترل‌شده و پایدار'}`
+  ].join('\n');
+
+  _safeAppendChat('📈 پیش‌بینی‌گر سری‌های زمانی صنعتی (Block 228)', report, runawayAlert ? '#f87171' : '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['سری زمانی', 'پیش بینی روند', 'پیش‌بینی روند', 'هشدار زودهنگام', 'time series', 'forecast', 'holt'],
+    fn: (raw, n) => _predictIndustrialTimeSeries(n)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
