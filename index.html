@@ -11822,6 +11822,32 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 256: Ionic Liquid Extractive Distillation (IL-ED) Solver (Zero-GC)
+// =========================================================================
+function _solveIonicLiquidDistillation(feedMolH = 180, ilToFeedRatio = 1.4, targetPurityPct = 99.7) {
+  // مایعات یونی فشار بخار ناچیز دارند و فراریت نسبی بنزن/سیکلوهگزان را از 1.02 به ~ 2.65 می‌رسانند
+  const alphaIL = 1.05 + 1.15 * Math.min(2.5, Math.max(0.4, ilToFeedRatio));
+  const ilFlowMolH = feedMolH * ilToFeedRatio;
+  const stagesReq = Math.ceil(Math.log((targetPurityPct / (100 - targetPurityPct)) * 12) / Math.log(alphaIL));
+
+  const report = [
+    `• خوراک آزئوتروپی (بنزن/سیکلوهگزان): ${feedMolH} mol/h | نسبت مایع یونی به خوراک (IL/F): ${ilToFeedRatio} (${ilFlowMolH.toFixed(1)} mol/h)`,
+    `• فراریت نسبی اصلاح‌شده با مایع یونی سبز (α_IL): ${alphaIL.toFixed(2)} | تعداد طبقات برج: ${stagesReq} مرحله`,
+    `• خلوص محصول بالاسری: ${targetPurityPct}% (اتلاف حلال یونی در بالاسری: 0.00% · فشار بخار صفر ✓)`
+  ].join('\n');
+
+  _safeAppendChat('🧪 شبیه‌ساز تقطیر استخراجی با مایعات یونی سبز (Block 256)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['مایع یونی', 'مایعات یونی', 'سیکلوهگزان', 'حلال سبز', 'ionic liquid', 'il-ed'],
+    fn: (raw, n) => _solveIonicLiquidDistillation(n[0] || 180, n[1] || 1.4, n[2] || 99.7)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
