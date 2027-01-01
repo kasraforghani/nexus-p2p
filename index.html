@@ -11278,6 +11278,36 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 235: Organic Rankine Cycle (ORC) Low-Grade Waste Heat Recovery (Zero-GC)
+// =========================================================================
+function _solveOrganicRankineORC(wasteHeatKW = 1200, tSourceC = 165, tSinkC = 32, etaTurbPct = 80) {
+  const tH = tSourceC + 273.15;
+  const tC = tSinkC + 273.15;
+  const carnotEff = Math.max(0.05, 1 - (tC / tH));
+  // راندمان واقعی چرخه ORC معمولاً حدود ۴۵٪ تا ۵۲٪ راندمان کارنو است
+  const orcEff = carnotEff * 0.48 * (etaTurbPct / 80);
+  const netElectricKW = wasteHeatKW * orcEff;
+  const annualMWh = (netElectricKW * 8000) / 1000;
+  const co2SavedTonsYr = annualMWh * 0.45;
+
+  const report = [
+    `• منبع حرارت اتلافی: ${wasteHeatKW} kW در دمای ${tSourceC}°C (چاه سرد: ${tSinkC}°C) | راندمان کارنو: ${(carnotEff * 100).toFixed(1)}%`,
+    `• راندمان واقعی چرخه رانکین آلی (ORC): ${(orcEff * 100).toFixed(1)}% → توان برق پاک تولیدی: ${netElectricKW.toFixed(1)} kW`,
+    `• تولید برق سالانه (۸۰۰۰ ساعت): ${annualMWh.toFixed(0)} MWh/yr (کاهش انتشار CO₂: ${co2SavedTonsYr.toFixed(1)} تن/سال)`
+  ].join('\n');
+
+  _safeAppendChat('♻️ شبیه‌ساز بازیافت حرارت اتلافی چرخه رانکین آلی (ORC · Block 235)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['رانکین آلی', 'حرارت اتلافی', 'بازیافت حرارت', 'سیال عامل آلی', 'orc', 'waste heat'],
+    fn: (raw, n) => _solveOrganicRankineORC(n[0] || 1200, n[1] || 165, n[2] || 32, n[3] || 80)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
