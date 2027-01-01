@@ -9203,6 +9203,44 @@ _processChemQuery = async function() {
   return _prevProcessChem162();
 };
 
+
+// =========================================================================
+// BLOCK 163: Non-Newtonian Rheology & Metzner-Reed Fluid Solver (Zero-GC)
+// =========================================================================
+function _solveNonNewtonianRheology(K = 1.2, n = 0.65, vel = 1.5, diaM = 0.05, rho = 1050) {
+  // عدد رینولدز تعمیم‌یافته متزنر-رید (Metzner-Reed Generalized Reynolds)
+  const denom = K * Math.pow(8, n - 1) * Math.pow((3 * n + 1) / (4 * n), n);
+  const reGen = (rho * Math.pow(vel, 2 - n) * Math.pow(diaM, n)) / Math.max(1e-6, denom);
+  const reCrit = 2100 + 875 * (1 - n);
+  const regime = reGen < reCrit ? 'آرام (Laminar)' : 'متلاطم (Turbulent)';
+  const fluidType = n < 0.98 ? 'شبه‌پلاستیک (Pseudoplastic / Shear-Thinning)' : (n > 1.02 ? 'دیلاتانت (Shear-Thickening)' : 'نیوتنی (Newtonian)');
+  const shearRate = (8 * vel) / diaM;
+  const appVisc = K * Math.pow(shearRate, n - 1);
+
+  const report = [
+    `• نوع رفتار سیال: ${fluidType} (K=${K} Pa·sⁿ | n=${n})`,
+    `• نرخ برش دیواره (Shear Rate): ${shearRate.toFixed(1)} s⁻¹ | ویسکوزیته ظاهری: ${appVisc.toFixed(4)} Pa·s`,
+    `• عدد رینولدز تعمیم‌یافته (Re_MR): ${reGen.toFixed(0)} (بحرانی: ${reCrit.toFixed(0)}) → رژیم جریان: ${regime}`
+  ].join('\n');
+
+  _safeAppendChat('🧪 شبیه‌ساز رئولوژی و سیالات غیرنیوتنی (Block 163)', report, '#38bdf8');
+}
+
+const _prevProcessChem163 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  if (raw.includes('رئولوژی') || raw.includes('غیرنیوتنی') || raw.includes('قانون توانی') || raw.includes('متزنر') || raw.includes('پلیمر')) {
+    inp.value = '';
+    const _m = raw.match(/[-+]?[0-9]*\.?[0-9]+/g);
+    const n = _m ? _m.map(Number) : [];
+    return _solveNonNewtonianRheology(n[0] || 1.2, n[1] || 0.65, n[2] || 1.5, n[3] || 0.05, n[4] || 1050);
+  }
+  return _prevProcessChem163();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
