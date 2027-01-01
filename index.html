@@ -9280,6 +9280,62 @@ _processChemQuery = async function() {
   return _prevProcessChem164();
 };
 
+
+// =========================================================================
+// BLOCK 165: Unified Single-Hop Master Router & Membrane RO Solver (Zero-GC)
+// =========================================================================
+function _solveMembraneRO(salinityGL = 35, opPressBar = 55, tempC = 25) {
+  // محاسبه فشار اسمزی با معادله وانت‌هوف (NaCl -> i = 2, MW = 58.44)
+  const molarity = salinityGL / 58.44;
+  const tK = tempC + 273.15;
+  const osmoticPressBar = 2 * molarity * 0.08314 * tK;
+  const netDrivingPress = Math.max(0, opPressBar - osmoticPressBar);
+  const fluxLMH = netDrivingPress * 1.45; // L/(m2.h)
+  const rejectionPct = netDrivingPress > 5 ? Math.min(99.7, 96.5 + netDrivingPress * 0.08) : 0;
+
+  const report = netDrivingPress <= 0
+    ? `⚠️ فشار عملیاتی (${opPressBar} bar) از فشار اسمزی محلول (${osmoticPressBar.toFixed(2)} bar) کمتر است؛ فرآیند اسمز معکوس متوقف می‌شود.`
+    : [
+        `• فشار اسمزی محلول (Van't Hoff Π): ${osmoticPressBar.toFixed(2)} bar | فشار محرکه خالص: ${netDrivingPress.toFixed(2)} bar`,
+        `• شار عبوری آب خالص از غشا (Permeate Flux): ${fluxLMH.toFixed(1)} L/(m²·h)`,
+        `• درصد پس‌زنی نمک (Salt Rejection): ${rejectionPct.toFixed(2)}%`
+      ].join('\n');
+
+  _safeAppendChat('💧 شبیه‌ساز جداسازی غشایی و اسمز معکوس (Block 165)', report, '#38bdf8');
+}
+
+// جدول توزیع مستقیم یک‌مرحله‌ای برای سرعت مطلق بدون عبور از زنجیره توابع تودرتو
+const _DIRECT_FAST_ROUTES = [
+  { keys: ['غشا', 'اسمز', 'نمک زدایی', 'membrane', 'ro'], fn: (raw, n) => _solveMembraneRO(n[0] || 35, n[1] || 55, n[2] || 25) },
+  { keys: ['بیوراکتور', 'زیستی', 'مونو', 'تخمیر', 'monod'], fn: (raw, n) => _solveBioreactorMonod(n[0] || 0.45, n[1] || 0.15, n[2] || 10.0, n[3] || 0.25) },
+  { keys: ['رئولوژی', 'غیرنیوتنی', 'قانون توانی', 'متزنر', 'پلیمر'], fn: (raw, n) => _solveNonNewtonianRheology(n[0] || 1.2, n[1] || 0.65, n[2] || 1.5, n[3] || 0.05, n[4] || 1050) },
+  { keys: ['پینچ', 'یکپارچه سازی حرارتی', 'نقطه پینچ'], fn: (raw, n) => _solvePinchHeatIntegration(n[0] || 220, n[1] || 90, n[2] || 40, n[3] || 180, n[4] || 10) },
+  { keys: ['کربن', 'محیط زیست', 'سبز', 'اقتصاد اتمی'], fn: (raw, n) => _analyzeGreenSustainability(n[0] || 150, n[1] || 88, n[2] || 110) },
+  { keys: ['hazop', 'ایمنی', 'شیر اطمینان', 'فرار حرارتی'], fn: (raw, n) => _analyzeProcessSafetyAndHAZOP(raw, n) },
+  { keys: ['اقتصاد', 'هزینه', 'سرمایه', 'سود', 'capex'], fn: (raw, n) => _analyzeProcessEconomics(n[0] || 500, n[1] || 120, n[2] || 85) },
+  { keys: ['خط فرآیند', 'flowsheet', 'pfd', 'شبیه سازی واحد'], fn: (raw, n) => _simulateFullProcessFlowsheet(n[0] || 100, n[1] || 25, n[2] || 140) },
+  { keys: ['pid', 'کنترلر', 'پاسخ پله'], fn: (raw, n) => _simulatePIDResponse(n[0] || 1.8, n[1] || 4.0, n[2] || 0.5) },
+  { keys: ['vle', 'نمودار فازی', 'تعادل فازی'], fn: (raw, n) => _renderVLEPhaseDiagram(n[0] && n[0] > 1 ? n[0] : 2.45) }
+];
+
+const _prevProcessChem165 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  const low = raw.toLowerCase();
+  for (let i = 0; i < _DIRECT_FAST_ROUTES.length; i++) {
+    const r = _DIRECT_FAST_ROUTES[i];
+    if (r.keys.some(k => low.includes(k))) {
+      inp.value = '';
+      const _m = raw.match(/[-+]?[0-9]*\.?[0-9]+/g);
+      return r.fn(raw, _m ? _m.map(Number) : []);
+    }
+  }
+  return _prevProcessChem165();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
