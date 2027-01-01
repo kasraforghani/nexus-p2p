@@ -11595,6 +11595,44 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 246: Polymer Single-Screw Extrusion & Die Operating Point (Zero-GC)
+// =========================================================================
+function _solvePolymerExtrusion(screwDiaMm = 65, rpm = 90, channelDepthMm = 3.2, diePressBar = 140, meltViscPas = 450) {
+  const dM = screwDiaMm / 1000;
+  const hM = channelDepthMm / 1000;
+  const nRevSec = rpm / 60;
+  const helixRad = (17.7 * Math.PI) / 180; // زاویه گام استاندارد ۱۷.۷ درجه
+  const wChannel = Math.PI * dM * Math.cos(helixRad);
+  const vBarrel = Math.PI * dM * nRevSec * Math.cos(helixRad);
+
+  // جریان کششی (Drag Flow Qd) و جریان پس‌زننده فشار (Pressure Flow Qp)
+  const qDragM3S = 0.5 * wChannel * hM * vBarrel;
+  const lMeteringM = dM * 8;
+  const dPressPa = diePressBar * 1e5;
+  const qPressM3S = (wChannel * Math.pow(hM, 3) * dPressPa) / (12 * Math.max(10, meltViscPas) * lMeteringM);
+
+  const qNetM3S = Math.max(0, qDragM3S - qPressM3S);
+  const massOutputKgH = qNetM3S * 920 * 3600; // چگالی مذاب پلیمر ~ 920 kg/m3
+  const shearRateSec = vBarrel / Math.max(1e-4, hM);
+
+  const report = [
+    `• مشخصات اکسترودر (قطر ${screwDiaMm} mm | سرعت ${rpm} RPM | فشار قالب ${diePressBar} bar):`,
+    `• دبی تولید خالص مذاب پلیمر: ${massOutputKgH.toFixed(1)} kg/h (جریان کششی Qd = ${(qDragM3S*3.6e6).toFixed(1)} L/h | پس‌زنی فشار Qp = ${(qPressM3S*3.6e6).toFixed(1)} L/h)`,
+    `• نرخ برش در کانال مارپیچ (Shear Rate): ${shearRateSec.toFixed(1)} s⁻¹ (${shearRateSec < 250 ? '✅ ایمن در برابر شکست مذاب Melt Fracture' : '⚠️ نرخ برش بالا'})`
+  ].join('\n');
+
+  _safeAppendChat('🔩 شبیه‌ساز اکستروژن پلیمرها و اکسترودر تک‌مارپیچ (Block 246)', report, '#c084fc');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['اکسترودر', 'اکستروژن', 'مارپیچ', 'مذاب پلیمر', 'قالب گیری', 'extruder', 'extrusion', 'melt fracture'],
+    fn: (raw, n) => _solvePolymerExtrusion(n[0] || 65, n[1] || 90, n[2] || 3.2, n[3] || 140, n[4] || 450)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
