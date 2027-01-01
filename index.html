@@ -11633,6 +11633,34 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 248: Vapor Recovery Unit (VRU) Hydrocarbon & Gasoline Recovery (Zero-GC)
+// =========================================================================
+function _solveVaporRecoveryVRU(vaporFlowM3H = 600, hcVolPct = 35, recoveryPct = 99.5) {
+  // هر مترمکعب بخار هیدروکربنی خالص (بوتان/پنتان) معادل حدود 3.1 kg (4.2 لیتر) بنزین مایع است
+  const pureHcM3H = vaporFlowM3H * (Math.min(80, Math.max(5, hcVolPct)) / 100);
+  const liquidRecoveredLH = pureHcM3H * 4.2 * (recoveryPct / 100);
+  const liquidRecoveredM3Day = (liquidRecoveredLH * 24) / 1000;
+  const powerKW = 18 + vaporFlowM3H * 0.045;
+  const annualSavingUSD = liquidRecoveredM3Day * 330 * 680; // ارزش ~ 680 دلار به ازای هر مترمکعب بنزین
+
+  const report = [
+    `• دبی مخلوط بخار ورودی به VRU: ${vaporFlowM3H} m³/h (غلظت هیدروکربن: ${hcVolPct}%) | راندمان بازیافت: ${recoveryPct}%`,
+    `• بنزین مایع بازیافت‌شده: ${liquidRecoveredLH.toFixed(1)} L/h (${liquidRecoveredM3Day.toFixed(2)} m³/day) | توان مصرفی واحد: ${powerKW.toFixed(1)} kW`,
+    `• ارزش اقتصادی سوخت بازیافت‌شده سالانه: $${Math.round(annualSavingUSD).toLocaleString()}/yr (جلوگیری از اتلاف و آلودگی هوا ✓)`
+  ].join('\n');
+
+  _safeAppendChat('⛽ شبیه‌ساز واحد بازیافت بخارات هیدروکربنی (VRU · Block 248)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['بازیافت بخار', 'بخارات بنزین', 'پایانه سوخت', 'vru', 'vapor recovery'],
+    fn: (raw, n) => _solveVaporRecoveryVRU(n[0] || 600, n[1] || 35, n[2] || 99.5)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
