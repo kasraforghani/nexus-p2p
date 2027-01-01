@@ -8527,6 +8527,77 @@ _processChemQuery = async function() {
   return _prevProcessChem150();
 };
 
+
+// =========================================================================
+// BLOCK 151: Deep Contextual Causal Understanding & Adaptive Power Governor
+// =========================================================================
+window._dialogueContextRing = []; // حافظه حلقوی ۵ مکالمه اخیر برای درک عمیق پیوسته
+window._computeEfficiencyMode = 'ADAPTIVE_TURBO';
+
+function _pushDialogueContext(role, text, topicTag) {
+  window._dialogueContextRing.push({ role, text: text.slice(0, 120), topic: topicTag, ts: Date.now() });
+  if (window._dialogueContextRing.length > 5) window._dialogueContextRing.shift();
+}
+
+// موتور استنتاج عمیق (ریشه‌یابی چرایی پدیده‌ها و تطبیق با حال روحی و سطح درسی کاربر)
+function _deepCausalReasoning(query) {
+  const lastCtx = window._dialogueContextRing[window._dialogueContextRing.length - 1];
+  const userTired = window._humanProfile && (window._humanProfile.dominantMood.includes('خسته') || window._humanProfile.dominantMood.includes('مضطرب'));
+
+  // تشخیص سوالات عمیق "چرا" و "چگونه" با اتصال به موضوع قبلی گفتگو
+  if (/^(چرا|علت|چطور|چگونه|مکانیزم|فلسفه)/.test(query)) {
+    const refTopic = (lastCtx && lastCtx.topic) ? lastCtx.topic : 'فرآیندهای مهندسی شیمی';
+    const causalMap = {
+      'تقطیر': 'علت اصلی جداسازی در تقطیر، اختلاف در «فشار بخار» و «فراریت نسبی» مولکول‌هاست؛ مولکول‌های سبک‌تر پیوندهای بین‌مولکولی ضعیف‌تری دارند و با انرژی حرارتی کمتر وارد فاز بخار می‌شوند.',
+      'راکتور': 'علت تفاوت حجم راکتور CSTR و PFR در «نیروی محرکه غلظت» است؛ در CSTR غلظت بلافاصله به مقدار پایین خروجی می‌افتد، پس سرعت واکنش در کل حجم کم است، اما در PFR غلظت در طول مسیر به تدریج کم می‌شود.',
+      'ترمودینامیک': 'علت انحراف گازهای واقعی از قانون گاز ایده‌آل دو عامل است: ۱) حجم واقعی خود مولکول‌ها در فشار بالا، و ۲) نیروهای جاذبه و دافعه بین‌مولکولی (وان‌دروالس) در دماهای پایین.',
+      'سیالات': 'علت تغییر جریان از آرام به متلاطم، غلبه «نیروی اینرسی» (تمایل سیال به ادامه حرکت سریع) بر «نیروی لزجت» (اصطکاک داخلی لایه‌های سیال) است.'
+    };
+    const deepExplanation = causalMap[refTopic] || `ریشه فیزیکی این پدیده در «قوانین پایستگی جرم و انرژی» و تمایل سیستم‌های طبیعی به رسیدن به کمترین سطح انرژی آزاد گیبس (حداکثر آنتروپی) است.`;
+    const tonePrefix = userTired
+      ? 'چون الان کمی خسته‌ای، خیلی ساده و شفاف علت اصلی‌ش رو برات میگم:\n'
+      : 'تحلیل عمیق و ریشه‌ای مکانیزم علمی:\n';
+
+    return { handled: true, title: `🧠 درک عمیق و ریشه‌یابی علّی (${refTopic})`, body: tonePrefix + deepExplanation };
+  }
+  return { handled: false };
+}
+
+// مدیر هوشمند بهره‌وری پردازش و صرفه‌جویی باتری (Adaptive Power & Speed Governor)
+(function _initAdaptiveComputeGovernor() {
+  if (navigator.getBattery) {
+    navigator.getBattery().then(bat => {
+      const updateMode = () => {
+        window._computeEfficiencyMode = (bat.level < 0.25 && !bat.charging) ? 'ECO_ULTRA_LIGHT' : 'TURBO_60FPS';
+      };
+      updateMode();
+      bat.addEventListener('levelchange', updateMode);
+      bat.addEventListener('chargingchange', updateMode);
+    }).catch(() => {});
+  }
+})();
+
+// اتصال لایه درک عمیق زمینه‌ای به خط لوله گفتگو
+const _prevProcessChem151 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  const detectedTopic = ['تقطیر', 'راکتور', 'ترمودینامیک', 'سیالات', 'کوانتوم', 'نسبیت'].find(t => raw.includes(t)) || '';
+  const deepRes = _deepCausalReasoning(raw);
+  _pushDialogueContext('user', raw, detectedTopic || (window._dialogueContextRing.slice(-1)[0]?.topic || ''));
+
+  if (deepRes.handled) {
+    inp.value = '';
+    _safeAppendChat(deepRes.title, deepRes.body, '#38bdf8');
+    if (typeof _speakPersianLesson === 'function') _speakPersianLesson(deepRes.body);
+    return;
+  }
+
+  return _prevProcessChem151();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
