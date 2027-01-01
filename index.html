@@ -11190,6 +11190,34 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 231: Multi-Feed Side-Stream Distillation & Route Compactor (Zero-GC)
+// =========================================================================
+function _solveMultiFeedDistillation(f1MolH = 120, z1 = 0.65, f2MolH = 80, z2 = 0.35, sideDrawMolH = 30) {
+  const totalFeed = f1MolH + f2MolH;
+  const avgZ = (f1MolH * z1 + f2MolH * z2) / Math.max(1, totalFeed);
+  const distillateMolH = Math.max(5, (totalFeed * avgZ - sideDrawMolH * 0.55) / 0.96);
+  const bottomsMolH = Math.max(5, totalFeed - distillateMolH - sideDrawMolH);
+  const refluxRatio = 1.65 + (1 - avgZ) * 1.2;
+  const vaporBoilupMolH = distillateMolH * (refluxRatio + 1);
+
+  const report = [
+    `• خوراک‌های ورودی: F₁ = ${f1MolH} mol/h (${(z1*100).toFixed(0)}%) + F₂ = ${f2MolH} mol/h (${(z2*100).toFixed(0)}%) | برش جانبی: ${sideDrawMolH} mol/h`,
+    `• موازنه محصولات: بالاسری (Distillate) = ${distillateMolH.toFixed(1)} mol/h | ته‌مانده (Bottoms) = ${bottomsMolH.toFixed(1)} mol/h`,
+    `• نسبت برگشت عملیاتی (Reflux R): ${refluxRatio.toFixed(2)} | دبی بخار ریبویلر: ${vaporBoilupMolH.toFixed(1)} mol/h`
+  ].join('\n');
+
+  _safeAppendChat('🗼 شبیه‌ساز برج تقطیر چندخوراکه و جریان‌جانبی (Block 231)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['چند خوراکه', 'جریان جانبی', 'برش جانبی', 'multi feed', 'side stream', 'side draw'],
+    fn: (raw, n) => _solveMultiFeedDistillation(n[0] || 120, n[1] || 0.65, n[2] || 80, n[3] || 0.35, n[4] || 30)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
