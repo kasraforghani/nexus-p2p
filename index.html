@@ -10625,6 +10625,36 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 211: Contact Process Sulfuric Acid (SO2->SO3) & DCDA Solver (Zero-GC)
+// =========================================================================
+function _solveSulfuricContactProcess(so2MolH = 400, so2FeedPct = 10.5, bed1TempC = 425, isDoubleAbs = true) {
+  // مدل تبدیل کاتالیستی V2O5 در بسترهای متوالی با جذب میانی (DCDA)
+  const tempOptPenalty = Math.max(0.85, 1.0 - Math.abs(bed1TempC - 425) * 0.0015);
+  const baseConv = isDoubleAbs ? 0.9975 : 0.981;
+  const totalConv = Math.min(0.9985, baseConv * tempOptPenalty);
+
+  const so3ProducedMolH = so2MolH * totalConv;
+  const h2so4TonDay = (so3ProducedMolH * 98.079 * 24) / (1e6 * 0.985); // اسید 98.5%
+  const tailGasPpm = ((1 - totalConv) * so2FeedPct * 10000);
+
+  const report = [
+    `• خوراک گاز SO₂: ${so2MolH} mol/h (${so2FeedPct}%) | دمای ورود بستر اول (V₂O₅): ${bed1TempC}°C | سیستم: ${isDoubleAbs ? 'جذب دوگانه (DCDA)' : 'جذب تک‌مرحله‌ای'}`,
+    `• راندمان تبدیل کل SO₂ به SO₃: ${(totalConv * 100).toFixed(2)}% | گاز خروجی دودکش: ${tailGasPpm.toFixed(0)} ppm SO₂`,
+    `• ظرفیت تولید اسید سولفوریک غلیظ (۹۸.۵٪): ${h2so4TonDay.toFixed(2)} تن در روز`
+  ].join('\n');
+
+  _safeAppendChat('⚗️ شبیه‌ساز تولید اسید سولفوریک و فرآیند تماس (Block 211)', report, '#fbbf24');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['اسید سولفوریک', 'فرآیند تماس', 'جذب دوگانه', 'وانادیم', 'sulfuric', 'contact process', 'dcda'],
+    fn: (raw, n) => _solveSulfuricContactProcess(n[0] || 400, n[1] || 10.5, n[2] || 425, !raw.includes('تک'))
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
