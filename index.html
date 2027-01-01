@@ -9241,6 +9241,45 @@ _processChemQuery = async function() {
   return _prevProcessChem163();
 };
 
+
+// =========================================================================
+// BLOCK 164: Bioreactor, Chemostat & Monod Growth Kinetics Solver (Zero-GC)
+// =========================================================================
+function _solveBioreactorMonod(muMax = 0.45, Ks = 0.15, S_in = 10.0, D_rate = 0.25) {
+  // معادله مونو و تحلیل راکتور پیوسته زیستی (Chemostat)
+  const dWashout = (muMax * S_in) / (Ks + S_in);
+  const isWashout = D_rate >= dWashout;
+  const S_out = isWashout ? S_in : (Ks * D_rate) / Math.max(1e-5, muMax - D_rate);
+  const Y_xs = 0.48; // ضریب بازده زیست‌توده به سوبسترا
+  const biomassX = isWashout ? 0 : Y_xs * (S_in - S_out);
+  const productivity = D_rate * biomassX;
+
+  const report = isWashout
+    ? `⚠️ هشدار شست‌وشوی سلولی (Washout): نرخ رقیق‌سازی D=${D_rate} h⁻¹ از حد بحرانی (${dWashout.toFixed(3)} h⁻¹) بیشتر است و زیست‌توده از راکتور خارج می‌شود.`
+    : [
+        `• نرخ رقیق‌سازی بحرانی (D_washout): ${dWashout.toFixed(3)} h⁻¹ (وضعیت عملیاتی پایدار ✓)`,
+        `• غلظت سوبسترای خروجی (S): ${S_out.toFixed(3)} g/L | غلظت زیست‌توده (X): ${biomassX.toFixed(2)} g/L`,
+        `• بهره‌وری تولید زیست‌توده (Productivity D·X): ${productivity.toFixed(3)} g/(L·h)`
+      ].join('\n');
+
+  _safeAppendChat('🧬 شبیه‌ساز راکتور زیستی و سینتیک مونو (Block 164)', report, isWashout ? '#f87171' : '#34d399');
+}
+
+const _prevProcessChem164 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  if (raw.includes('بیوراکتور') || raw.includes('زیستی') || raw.includes('مونو') || raw.includes('تخمیر') || raw.includes('monod')) {
+    inp.value = '';
+    const _m = raw.match(/[-+]?[0-9]*\.?[0-9]+/g);
+    const n = _m ? _m.map(Number) : [];
+    return _solveBioreactorMonod(n[0] || 0.45, n[1] || 0.15, n[2] || 10.0, n[3] || 0.25);
+  }
+  return _prevProcessChem164();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
