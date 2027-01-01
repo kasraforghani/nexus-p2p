@@ -10916,6 +10916,39 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 221: Industrial Chromatography (Van Deemter HETP & Resolution) (Zero-GC)
+// =========================================================================
+function _solveChromatographyVanDeemter(colLengthCm = 25, flowVelCmMin = 1.2, alphaSel = 1.15, kFactor = 3.5) {
+  // ضرایب استاندارد ون‌دیمتر (A: نفوذ گردابی، B: نفوذ طولی، C: مقاومت انتقال جرم)
+  const A = 0.0015, B = 0.0024, C = 0.0008;
+  const u = Math.max(0.1, flowVelCmMin);
+  const hetpCm = A + (B / u) + (C * u);
+  const uOpt = Math.sqrt(B / C);
+  const hMinCm = A + 2 * Math.sqrt(B * C);
+
+  const platesN = Math.round(colLengthCm / hetpCm);
+  // معادله قدرت تفکیک (Purnell Equation): Rs
+  const resolutionRs = (Math.sqrt(platesN) / 4) * ((alphaSel - 1) / alphaSel) * (kFactor / (1 + kFactor));
+  const sepQuality = resolutionRs >= 1.5 ? '✅ جداسازی کامل خط پایه (Baseline Separation)' : '⚠️ هم‌پوشانی جزئی پیک‌ها (افزایش طول ستون توصیه می‌شود)';
+
+  const report = [
+    `• معادله ون‌دیمتر (سرعت ${u} cm/min): HETP = ${(hetpCm * 10).toFixed(3)} mm (سرعت بهینه: ${uOpt.toFixed(2)} cm/min با H_min = ${(hMinCm * 10).toFixed(3)} mm)`,
+    `• تعداد پلیت‌های تئوری ستون (${colLengthCm} cm): ${platesN.toLocaleString()} پلیت`,
+    `• قدرت تفکیک (Resolution Rs با α=${alphaSel}): ${resolutionRs.toFixed(2)} → ${sepQuality}`
+  ].join('\n');
+
+  _safeAppendChat('📊 شبیه‌ساز کروماتوگرافی صنعتی و ون‌دیمتر (Block 221)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['کروماتوگرافی', 'ون دیمتر', 'پلیت تئوری', 'تفکیک', 'chromatography', 'hplc', 'van deemter'],
+    fn: (raw, n) => _solveChromatographyVanDeemter(n[0] || 25, n[1] || 1.2, n[2] || 1.15, n[3] || 3.5)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
