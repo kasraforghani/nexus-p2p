@@ -9493,6 +9493,49 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 171: Academic LaTeX & Markdown Lab Report Exporter (Zero-GC)
+// =========================================================================
+function _exportAcademicReport(asLatex = true) {
+  const entries = [];
+  for (let i = 0; i < 5; i++) {
+    const slot = document.getElementById('cs-' + i);
+    if (slot && slot.style.display !== 'none') {
+      entries.push({
+        title: (slot.firstElementChild.textContent || '').trim(),
+        body: (slot.lastElementChild.textContent || '').trim()
+      });
+    }
+  }
+
+  if (asLatex) {
+    const texBody = entries.map(e => `\\section*{${e.title}}\n\\begin{verbatim}\n${e.body}\n\\end{verbatim}`).join('\n\n');
+    const texDoc = [
+      '\\documentclass[12pt]{article}',
+      '\\usepackage[utf8]{inputenc}',
+      '\\title{NEXUS Chemical Engineering Calculation Report}',
+      '\\begin{document}',
+      '\\maketitle',
+      texBody || 'No active calculations in current session.',
+      '\\end{document}'
+    ].join('\n');
+    if (typeof _downloadTextArtifact === 'function') _downloadTextArtifact('NEXUS_Lab_Report.tex', texDoc);
+    return _safeAppendChat('📄 گزارش دانشگاهی LaTeX صادر شد (.TEX)', 'فایل استاندارد NEXUS_Lab_Report.tex آماده کامپایل در Overleaf/LaTeX دانلود شد.', '#38bdf8');
+  } else {
+    const mdDoc = '# گزارش محاسبات مهندسی شیمی (NEXUS)\n\n' + entries.map(e => `### ${e.title}\n\`\`\`text\n${e.body}\n\`\`\``).join('\n\n');
+    if (typeof _downloadTextArtifact === 'function') _downloadTextArtifact('NEXUS_Lab_Report.md', mdDoc);
+    return _safeAppendChat('📝 گزارش Markdown صادر شد (.MD)', 'فایل NEXUS_Lab_Report.md با قالب‌بندی استاندارد دانلود شد.', '#34d399');
+  }
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['لاتک', 'latex', 'گزارش آزمایشگاه', 'خروجی گزارش', 'markdown'],
+    fn: (raw) => _exportAcademicReport(!raw.toLowerCase().includes('markdown'))
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
