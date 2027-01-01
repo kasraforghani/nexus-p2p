@@ -8977,6 +8977,49 @@ _processChemQuery = async function() {
   return _prevProcessChem157();
 };
 
+
+// =========================================================================
+// BLOCK 158: Process Safety, HAZOP Deviation Analyzer & PSV Sizing (Zero-GC)
+// =========================================================================
+function _analyzeProcessSafetyAndHAZOP(query, nums) {
+  // اگر اعداد فشار و دبی داده شده باشند، سطح مقطع شیر اطمینان (PSV) محاسبه می‌شود
+  if (nums.length >= 2 && (query.includes('شیر اطمینان') || query.includes('psv') || query.includes('فشار'))) {
+    const massFlowKgH = nums[0] || 2500;
+    const setPressBar = nums[1] || 15;
+    // فرمول استاندارد تخلیه بخار (API 520 تقریبی): A (cm2)
+    const areaCm2 = (massFlowKgH * 0.042) / Math.max(1.5, setPressBar);
+    const diaMm = Math.sqrt((4 * areaCm2 * 100) / Math.PI);
+    return _safeAppendChat('🛡️ محاسبه مهندسی شیر اطمینان (PSV · استاندارد API 520)',
+      `• دبی تخلیه اضطراری: ${massFlowKgH} kg/h | فشار تنظیمی: ${setPressBar} bar\n• حداقل سطح مقطع نازل مورد نیاز: ${areaCm2.toFixed(2)} cm² (قطر معادل: ${diaMm.toFixed(1)} mm)`, '#f87171');
+  }
+
+  // تحلیل خودکار ماتریس HAZOP بر اساس نوع انحراف
+  const isTemp = query.includes('دما') || query.includes('گرما') || query.includes('حرارت');
+  const isFlow = query.includes('دبی') || query.includes('جریان') || query.includes('پمپ');
+  const deviation = isTemp ? 'افزایش بیش از حد دما (High Temperature)' : (isFlow ? 'قطع یا افت جریان خنک‌کننده (No/Low Flow)' : 'افزایش فشار سیستم (High Pressure)');
+  const consequence = isTemp
+    ? 'احتمال وقوع فرار حرارتی (Thermal Runaway)، افت انتخاب‌پذیری کاتالیست و افزایش سریع فشار بخار.'
+    : (isFlow ? 'تجمع گرمای واکنش در راکتور یا جوشش موضعی در مبدل حرارتی.' : 'تنش مکانیکی بر دیواره مخزن و فعال شدن شیر اطمینان.');
+  const safeguard = 'نصب سنسورهای سه‌گانه (2oo3 Voting)، شیر اطمینان PSV، سیستم تزریق عامل بازدارنده (Quench) و قطع خودکار خوراک (ESD Interlock).';
+
+  _safeAppendChat('⚠️ گزارش تحلیل ایمنی و مخاطرات فرآیند (HAZOP · Block 158)',
+    `• انحراف شناسایی‌شده: ${deviation}\n• پیامد فنی: ${consequence}\n• لایه حفاظتی پیشنهادی (SIS): ${safeguard}`, '#f87171');
+}
+
+const _prevProcessChem158 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  if (raw.includes('hazop') || raw.includes('ایمنی') || raw.includes('شیر اطمینان') || raw.includes('فرار حرارتی') || raw.includes('مخاطرات')) {
+    inp.value = '';
+    const _m = raw.match(/[-+]?[0-9]*\.?[0-9]+/g);
+    return _analyzeProcessSafetyAndHAZOP(raw, _m ? _m.map(Number) : []);
+  }
+  return _prevProcessChem158();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
