@@ -10816,6 +10816,37 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 218: Cryogenic Air Separation Unit (ASU - O2, N2 & Argon) (Zero-GC)
+// =========================================================================
+function _solveCryogenicASU(airFlowNm3H = 50000, o2PurityPct = 99.5, macPressBar = 5.8) {
+  // ترکیب استاندارد هوای خشک: 20.95% O2, 78.08% N2, 0.93% Ar
+  const o2Recovery = o2PurityPct >= 99.5 ? 0.965 : 0.985;
+  const o2ProdNm3H = airFlowNm3H * 0.2095 * o2Recovery;
+  const n2ProdNm3H = airFlowNm3H * 0.7808 * 0.92;
+  const argonProdNm3H = airFlowNm3H * 0.0093 * 0.75;
+
+  // مصرف ویژه برق واحد کرایوژنیک (~ 0.42 kWh به ازای هر Nm3 اکسیژن خالص)
+  const specEnergyKWhNm3 = 0.42 * Math.pow(Math.max(4.5, macPressBar) / 5.8, 0.25);
+  const totalPowerMW = (o2ProdNm3H * specEnergyKWhNm3) / 1000;
+
+  const report = [
+    `• هوای ورودی به کمپرسور اصلی (MAC · فشار ${macPressBar} bar): ${airFlowNm3H.toLocaleString()} Nm³/h`,
+    `• تولید محصولات کرایوژنیک: اکسیژن (${o2PurityPct}%) = ${o2ProdNm3H.toFixed(0)} Nm³/h | نیتروژن خالص = ${n2ProdNm3H.toFixed(0)} Nm³/h | آرگون = ${argonProdNm3H.toFixed(1)} Nm³/h`,
+    `• توان کل واحد برودتی (ASU Power): ${totalPowerMW.toFixed(2)} MW (مصرف ویژه: ${specEnergyKWhNm3.toFixed(3)} kWh/Nm³ O₂)`
+  ].join('\n');
+
+  _safeAppendChat('❄️ شبیه‌ساز جداسازی کرایوژنیک و تقطیر هوا (ASU · Block 218)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['کرایوژنیک', 'تقطیر هوا', 'جداسازی هوا', 'آرگون', 'اکسیژن مایع', 'asu', 'cryogenic'],
+    fn: (raw, n) => _solveCryogenicASU(n[0] || 50000, n[1] || 99.5, n[2] || 5.8)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
