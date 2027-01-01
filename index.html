@@ -11727,6 +11727,37 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 253: Pervaporation Membrane Separation & Solvent Dehydration (Zero-GC)
+// =========================================================================
+function _solvePervaporationMembrane(feedKgH = 800, waterInPct = 10.5, waterOutPct = 0.2, tempC = 75, vacMbar = 15) {
+  // جرم آب حذف‌شده از حلال آلی
+  const wIn = Math.min(50, Math.max(0.5, waterInPct)) / 100;
+  const wOut = Math.min(wIn * 0.8, Math.max(0.01, waterOutPct)) / 100;
+  const retentateKgH = feedKgH * ((1 - wIn) / (1 - wOut));
+  const waterPermeateKgH = Math.max(0, feedKgH - retentateKgH);
+
+  // شار عبوری آب در غشای زئولیتی/پلیمری بر حسب دما و خلاء (kg / m2.h)
+  const fluxKgM2H = 1.8 * Math.exp(0.028 * (tempC - 60)) * Math.pow(20 / Math.max(5, vacMbar), 0.25);
+  const memAreaM2 = waterPermeateKgH / Math.max(0.2, fluxKgM2H);
+
+  const report = [
+    `• خوراک حلال آزئوتروپی: ${feedKgH} kg/h (رطوبت ورودی: ${waterInPct}% → رطوبت نهایی: ${waterOutPct}%) | دما: ${tempC}°C | خلأ: ${vacMbar} mbar`,
+    `• حلال خالص خروجی (Retentate): ${retentateKgH.toFixed(1)} kg/h (خلوص ${(100 - waterOutPct).toFixed(2)}%) | آب تبخیرشده عبوری: ${waterPermeateKgH.toFixed(1)} kg/h`,
+    `• شار عبوری غشا: ${fluxKgM2H.toFixed(2)} kg/(m²·h) → سطح ماژول غشایی مورد نیاز: ${memAreaM2.toFixed(1)} m²`
+  ].join('\n');
+
+  _safeAppendChat('💧 شبیه‌ساز تراوایی تبخیری و آب‌زدایی غشایی (Block 253)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['تراوایی تبخیری', 'آب زدایی غشایی', 'آب‌زدایی غشایی', 'پرواپوراسیون', 'pervaporation', 'dehydration membrane'],
+    fn: (raw, n) => _solvePervaporationMembrane(n[0] || 800, n[1] || 10.5, n[2] || 0.2, n[3] || 75, n[4] || 15)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
