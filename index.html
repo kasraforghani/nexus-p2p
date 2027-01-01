@@ -11500,6 +11500,40 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 242: Electrodialysis (ED) Ion-Exchange Stack & Desalination (Zero-GC)
+// =========================================================================
+function _solveElectrodialysisED(flowM3H = 15, cInPpm = 3500, cOutPpm = 350, cellPairs = 80, cellVoltage = 1.15) {
+  const F = 96485.33;
+  // تبدیل غلظت NaCl (mg/L) به اکی‌والان بر مترمکعب (MW = 58.44)
+  const deltaEqM3 = Math.max(0, cInPpm - cOutPpm) / 58.44;
+  const flowM3S = flowM3H / 3600;
+  const currEff = 0.91;
+
+  // قانون فارادی برای پشته الکترودیالیز: I = (F * Q * ΔC) / (N_pairs * η_curr)
+  const stackCurrentAmp = (F * flowM3S * deltaEqM3) / (Math.max(10, cellPairs) * currEff);
+  const totalVolts = cellPairs * cellVoltage + 2.5; // +2.5V افت الکترودها
+  const powerKW = (stackCurrentAmp * totalVolts) / 1000;
+  const specEnergyKWhM3 = powerKW / Math.max(0.5, flowM3H);
+  const removalPct = ((cInPpm - cOutPpm) / Math.max(1, cInPpm)) * 100;
+
+  const report = [
+    `• آب لب‌شور ورودی: ${flowM3H} m³/h (${cInPpm} → ${cOutPpm} ppm NaCl · حذف ${removalPct.toFixed(1)}%) با ${cellPairs} جفت غشا`,
+    `• جریان الکتریکی پشته (Stack Current): ${stackCurrentAmp.toFixed(1)} A | ولتاژ کل: ${totalVolts.toFixed(1)} V`,
+    `• توان الکتریکی مصرفی: ${powerKW.toFixed(2)} kW | مصرف انرژی ویژه: ${specEnergyKWhM3.toFixed(2)} kWh/m³`
+  ].join('\n');
+
+  _safeAppendChat('⚡ شبیه‌ساز الکترودیالیز و نمک‌زدایی غشایی (Block 242)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['الکترودیالیز', 'آب لب شور', 'آب لب‌شور', 'پشته غشایی', 'electrodialysis', 'ed stack'],
+    fn: (raw, n) => _solveElectrodialysisED(n[0] || 15, n[1] || 3500, n[2] || 350, n[3] || 80, n[4] || 1.15)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
