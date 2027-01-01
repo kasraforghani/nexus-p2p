@@ -11126,6 +11126,47 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 229: Linear Programming Simplex Production Optimizer (Zero-GC)
+// =========================================================================
+function _solveSimplexProductionLP(c1 = 45, c2 = 60, capReactorH = 120, capFeedTon = 160) {
+  // بیشینه‌سازی سود Z = c1*x1 + c2*x2 تحت قیود: 2*x1 + 3*x2 <= capReactorH  و  4*x1 + 2*x2 <= capFeedTon
+  const candidates = [
+    { x1: 0, x2: 0 },
+    { x1: Math.min(capReactorH / 2, capFeedTon / 4), x2: 0 },
+    { x1: 0, x2: Math.min(capReactorH / 3, capFeedTon / 2) }
+  ];
+
+  // نقطه تقاطع دو خط محدودیت (دترمینان = 2*2 - 3*4 = -8)
+  const x1Int = (capReactorH * 2 - 3 * capFeedTon) / -8;
+  const x2Int = (2 * capFeedTon - capReactorH * 4) / -8;
+  if (x1Int >= 0 && x2Int >= 0) {
+    candidates.push({ x1: x1Int, x2: x2Int });
+  }
+
+  let best = candidates[0], maxZ = -1;
+  for (let i = 0; i < candidates.length; i++) {
+    const z = c1 * candidates[i].x1 + c2 * candidates[i].x2;
+    if (z > maxZ) { maxZ = z; best = candidates[i]; }
+  }
+
+  const report = [
+    `• تابع هدف: بیشینه‌سازی سود Z = ${c1}·x₁ + ${c2}·x₂ (ظرفیت راکتور: ${capReactorH}h | خوراک: ${capFeedTon} ton)`,
+    `• نقطه راس بهینه (Optimal Product Mix): محصول اول x₁ = ${best.x1.toFixed(2)} تن | محصول دوم x₂ = ${best.x2.toFixed(2)} تن`,
+    `• حداکثر سود عملیاتی قابل دستیابی (Max Profit Z*): $${maxZ.toFixed(2)}`
+  ].join('\n');
+
+  _safeAppendChat('📐 بهینه‌ساز برنامه‌ریزی خطی سیمپلکس (Block 229)', report, '#4be07a');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['سیمپلکس', 'برنامه ریزی خطی', 'برنامه‌ریزی خطی', 'تخصیص بهینه', 'بیشینه سازی', 'simplex', 'linear programming'],
+    fn: (raw, n) => _solveSimplexProductionLP(n[0] || 45, n[1] || 60, n[2] || 120, n[3] || 160)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
