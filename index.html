@@ -11466,6 +11466,40 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 241: Advanced Oxidation Processes (AOP) & Eco-Runtime Governor (Zero-GC)
+// =========================================================================
+function _solveAdvancedOxidationAOP(flowM3H = 25, codInMgL = 450, uvPowerKW = 18, h2o2DoseMgL = 120) {
+  // محاسبه انرژی الکتریکی ویژه (EEO: kWh/m3/order) و درصد حذف آلاینده‌های مقاوم
+  const doseFactor = Math.min(1.35, 0.75 + (h2o2DoseMgL / 200));
+  const specificEnergyKWhM3 = uvPowerKW / Math.max(0.5, flowM3H);
+  const removalPct = Math.min(98.5, (1 - Math.exp(-1.45 * specificEnergyKWhM3 * doseFactor)) * 100);
+  const codOutMgL = codInMgL * (1 - removalPct / 100);
+  const ordersRemoved = Math.log10(Math.max(1.01, codInMgL / Math.max(1, codOutMgL)));
+  const eeo = specificEnergyKWhM3 / Math.max(0.1, ordersRemoved);
+
+  const report = [
+    `• پساب مقاوم ورودی: ${flowM3H} m³/h (COD = ${codInMgL} mg/L) | توان UV = ${uvPowerKW} kW | دوز H₂O₂ = ${h2o2DoseMgL} mg/L`,
+    `• راندمان تخریب رادیکالی (•OH): ${removalPct.toFixed(1)}% → COD خروجی: ${codOutMgL.toFixed(1)} mg/L`,
+    `• شاخص انرژی ویژه تصفیه (Electrical Energy per Order — E_EO): ${eeo.toFixed(2)} kWh/(m³·order)`
+  ].join('\n');
+
+  _safeAppendChat('💧 شبیه‌ساز اکسیداسیون پیشرفته پساب (AOP · Block 241)', report, '#34d399');
+}
+
+// بهینه‌ساز مصرف انرژی هنگام انتقال اپلیکیشن به پس‌زمینه گوشی (Zero-Waste Idle)
+document.addEventListener('visibilitychange', () => {
+  window._nexusBackgroundIdle = document.hidden;
+}, { passive: true });
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['اکسیداسیون پیشرفته', 'ازن زنی', 'پساب مقاوم', 'رادیکال هیدروکسیل', 'aop', 'eeo', 'advanced oxidation'],
+    fn: (raw, n) => _solveAdvancedOxidationAOP(n[0] || 25, n[1] || 450, n[2] || 18, n[3] || 120)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
