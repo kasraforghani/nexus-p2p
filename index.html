@@ -11534,6 +11534,39 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 243: Biodiesel Transesterification (FAME) & FFA Guard Solver (Zero-GC)
+// =========================================================================
+function _solveBiodieselProduction(oilMassKgH = 1000, ffaPct = 0.8, methanolRatio = 6.0, tempC = 60) {
+  const soapRisk = ffaPct > 1.0;
+  const routeAdvice = soapRisk
+    ? `⚠️ اسید چرب آزاد (${ffaPct}%) بیش از ۱٪ است → ابتدا پیش‌تصفیه اسیدی (H₂SO₄) انجام شود تا صابون تشکیل نگردد.`
+    : `✅ اسید چرب آزاد (${ffaPct}%) در محدوده مجاز (<1%) است → واکنش مستقیم کاتالیست قلیایی (KOH/NaOH 1% wt).`;
+
+  // موازنه جرمی ترانس‌استریفیکاسیون (MW تری‌گلیسیرید ~ 885, متانول = 32.04)
+  const oilMolH = (oilMassKgH * 1000) / 885;
+  const methFeedKgH = (oilMolH * methanolRatio * 32.04) / 1000;
+  const fameYieldPct = soapRisk ? 91.5 : 97.8;
+  const biodieselKgH = oilMassKgH * (fameYieldPct / 100);
+  const glycerolKgH = oilMassKgH * 0.104 * (fameYieldPct / 100);
+
+  const report = [
+    `• خوراک روغن: ${oilMassKgH} kg/h در ${tempC}°C (نسبت مولی متانول به روغن = ${methanolRatio}:1 → متانول ورودی: ${methFeedKgH.toFixed(1)} kg/h)`,
+    `• ارزیابی مسیر کاتالیستی: ${routeAdvice}`,
+    `• محصول بیودیزل خالص (FAME · بازده ${fameYieldPct}%): ${biodieselKgH.toFixed(1)} kg/h | گلیسیرین جانبی: ${glycerolKgH.toFixed(1)} kg/h`
+  ].join('\n');
+
+  _safeAppendChat('🌱 شبیه‌ساز تولید بیودیزل و ترانس‌استریفیکاسیون (Block 243)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['بیودیزل', 'ترانس استریفیکاسیون', 'اسید چرب', 'گلیسیرین', 'biodiesel', 'transesterification', 'fame'],
+    fn: (raw, n) => _solveBiodieselProduction(n[0] || 1000, n[1] || 0.8, n[2] || 6.0, n[3] || 60)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
