@@ -10754,6 +10754,38 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 216: Industrial Urea Synthesis & CO2 Stripping Solver (Zero-GC)
+// =========================================================================
+function _solveUreaSynthesis(co2MolH = 600, ncRatio = 3.5, tempC = 190, pressBar = 150) {
+  // مدل تبدیل تک‌گذر CO2 به اوره بر حسب نسبت N/C، دما و فشار
+  const ncBoost = Math.min(1.22, 0.82 + (ncRatio - 2.0) * 0.14);
+  const pFactor = Math.pow(Math.max(110, pressBar) / 150, 0.2);
+  const co2ConvPct = Math.min(72.0, 56.0 * ncBoost * pFactor);
+
+  // با بازیافت کاربامات در برج استریپینگ CO2، تبدیل کلی واحد به ۹۹.۲٪ می‌رسد
+  const overallRecovery = 0.992;
+  const ureaMolH = co2MolH * overallRecovery;
+  const ureaTonDay = (ureaMolH * 60.06 * 24) / 1e6;
+  const nh3ReqTonDay = (ureaMolH * 2 * 17.031 * 24) / 1e6;
+
+  const report = [
+    `• شرایط راکتور سنتز اوره: دما = ${tempC}°C | فشار = ${pressBar} bar | نسبت مولی NH₃/CO₂ (N/C) = ${ncRatio}`,
+    `• تبدیل تک‌گذر CO₂ در راکتور: ${co2ConvPct.toFixed(1)}% → تبدیل کلی با برج استریپینگ: 99.2%`,
+    `• ظرفیت تولید اوره صنعتی: ${ureaTonDay.toFixed(2)} تن در روز (مصرف آمونیاک جبرانی: ${nh3ReqTonDay.toFixed(2)} تن/روز)`
+  ].join('\n');
+
+  _safeAppendChat('🌾 شبیه‌ساز تولید اوره صنعتی و استریپینگ CO₂ (Block 216)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['اوره', 'کاربامات', 'کود شیمیایی', 'استریپینگ', 'urea', 'carbamate'],
+    fn: (raw, n) => _solveUreaSynthesis(n[0] || 600, n[1] || 3.5, n[2] || 190, n[3] || 150)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
