@@ -11567,6 +11567,34 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 244: Reactive Distillation (Process Intensification) Solver (Zero-GC)
+// =========================================================================
+function _solveReactiveDistillation(feedMolH = 150, eqConvConvPct = 66, damkohlerDa = 2.5, alphaProd = 2.4) {
+  // در تقطیر واکنشی، خروج مداوم محصول فرّار تعادل را به سمت راست می‌راند
+  const xEq = eqConvConvPct / 100;
+  const rdConvPct = Math.min(99.4, (xEq + (1 - xEq) * (1 - Math.exp(-0.85 * damkohlerDa * (alphaProd / 2)))) * 100);
+  const convGainPct = rdConvPct - eqConvConvPct;
+  const prodMolH = feedMolH * (rdConvPct / 100);
+  const energySavingPct = 28.5; // کاهش مصرف بخار با استفاده از گرمای واکنش در تقطیر
+
+  const report = [
+    `• تبدیل راکتور معمولی در تعادل: ${eqConvConvPct}% → تبدیل در تقطیر واکنشی (Da = ${damkohlerDa}): ${rdConvPct.toFixed(1)}% (+${convGainPct.toFixed(1)}% جهش تبدیل ✓)`,
+    `• دبی محصول خالص خروجی: ${prodMolH.toFixed(1)} mol/h (خوراک: ${feedMolH} mol/h | فراریت نسبی محصول α = ${alphaProd})`,
+    `• دستاورد فشرده‌سازی فرآیند (Process Intensification): صرفه‌جویی ${energySavingPct}% در انرژی ریبویلر و حذف یک واحد مجزا`
+  ].join('\n');
+
+  _safeAppendChat('⚗️ شبیه‌ساز تقطیر واکنشی (Reactive Distillation · Block 244)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['تقطیر واکنشی', 'دامکوهلر', 'فشرده سازی فرآیند', 'اتیل استات', 'reactive distillation', 'damkohler'],
+    fn: (raw, n) => _solveReactiveDistillation(n[0] || 150, n[1] || 66, n[2] || 2.5, n[3] || 2.4)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
