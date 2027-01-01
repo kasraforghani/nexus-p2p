@@ -9054,6 +9054,42 @@ _processChemQuery = async function() {
   return _prevProcessChem160();
 };
 
+
+// =========================================================================
+// BLOCK 159: Green Chemical Engineering, CO2 Footprint & E-Factor (Zero-GC)
+// =========================================================================
+function _analyzeGreenSustainability(heaterKW = 150, desiredMass = 88, totalReactantMass = 110) {
+  // ضریب انتشار استاندارد گاز طبیعی: ~0.202 kg CO2 per kWh حرارتی (۸۰۰۰ ساعت کاری در سال)
+  const co2TonsYear = (heaterKW * 0.202 * 8000) / 1000;
+  // اقتصاد اتمی (Atom Economy %) و فاکتور زیست‌محیطی E-Factor
+  const atomEconomy = Math.min(100, (desiredMass / Math.max(1, totalReactantMass)) * 100);
+  const eFactor = Math.max(0, (totalReactantMass - desiredMass) / Math.max(1, desiredMass));
+  const pinchSavingPct = 24.5; // پتانسیل بازیافت انرژی با شبکه‌های تبادل حرارت Pinch
+
+  const report = [
+    `• انتشار سالانه دی‌اکسید کربن (CO₂ Footprint): ${co2TonsYear.toFixed(2)} تن در سال`,
+    `• اقتصاد اتمی واکنش (Atom Economy): ${atomEconomy.toFixed(1)}% | شاخص پسماند (E-Factor): ${eFactor.toFixed(2)}`,
+    `• پیشنهاد بهینه‌سازی سبز (Pinch Analysis): با یکپارچه‌سازی حرارتی، مصرف سوخت و انتشار CO₂ تا ${pinchSavingPct}% (${(co2TonsYear * 0.245).toFixed(1)} تن/سال) کاهش می‌یابد.`
+  ].join('\n');
+
+  _safeAppendChat('🌱 گزارش مهندسی سبز و پایداری زیست‌محیطی (Block 159)', report, '#34d399');
+}
+
+const _prevProcessChem159 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  if (raw.includes('کربن') || raw.includes('محیط زیست') || raw.includes('سبز') || raw.includes('اقتصاد اتمی') || raw.includes('pinch')) {
+    inp.value = '';
+    const _m = raw.match(/[-+]?[0-9]*\.?[0-9]+/g);
+    const n = _m ? _m.map(Number) : [];
+    return _analyzeGreenSustainability(n[0] || 150, n[1] || 88, n[2] || 110);
+  }
+  return _prevProcessChem159();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
