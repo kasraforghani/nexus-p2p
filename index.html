@@ -9373,6 +9373,39 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 167: Psychrometrics & Industrial Drying Kinetics Solver (Zero-GC)
+// =========================================================================
+function _solveDryingAndPsychrometrics(xInit = 0.35, xFinal = 0.04, xCrit = 0.15, rateConst = 1.8) {
+  // محاسبه زمان خشک‌کردن در دو ناحیه: سرعت ثابت (X1 -> Xc) و سرعت نزولی (Xc -> X2)
+  const xEq = 0.015; // رطوبت تعادلی جامد
+  const tConst = Math.max(0, (xInit - Math.max(xCrit, xFinal)) / Math.max(0.05, rateConst));
+  const tFalling = xFinal < xCrit
+    ? ((xCrit - xEq) / Math.max(0.05, rateConst)) * Math.log((xCrit - xEq) / Math.max(1e-4, xFinal - xEq))
+    : 0;
+  const totalHours = tConst + tFalling;
+
+  // محاسبه آنتالپی هوای خشک‌کن در دمای ۷۵ درجه و رطوبت مطلق ۰.۰۲۵
+  const tAirC = 75, absHum = 0.025;
+  const enthalpyKJkg = 1.006 * tAirC + absHum * (2501 + 1.86 * tAirC);
+
+  const report = [
+    `• رطوبت اولیه: ${(xInit*100).toFixed(1)}% → رطوبت نهایی: ${(xFinal*100).toFixed(1)}% (رطوبت بحرانی: ${(xCrit*100).toFixed(1)}%)`,
+    `• زمان ناحیه سرعت ثابت: ${tConst.toFixed(2)} ساعت | زمان ناحیه سرعت نزولی: ${tFalling.toFixed(2)} ساعت`,
+    `• زمان کل خشک‌کردن: ${totalHours.toFixed(2)} ساعت | آنتالپی هوای خشک‌کن (75°C): ${enthalpyKJkg.toFixed(1)} kJ/kg`
+  ].join('\n');
+
+  _safeAppendChat('🌬️ شبیه‌ساز خشک‌کردن صنعتی و رطوبت‌سنجی (Block 167)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['خشک کن', 'خشک‌کن', 'رطوبت سنجی', 'نقطه شبنم', 'drying', 'psychrometric'],
+    fn: (raw, n) => _solveDryingAndPsychrometrics(n[0] || 0.35, n[1] || 0.04, n[2] || 0.15, n[3] || 1.8)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
