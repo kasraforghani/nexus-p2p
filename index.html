@@ -11758,6 +11758,38 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 254: Industrial Spray Drying & Atomization Solver (Zero-GC)
+// =========================================================================
+function _solveSprayDryer(feedKgH = 1200, solidsFeedPct = 28, powderMoistPct = 3.5, tAirInC = 195, tAirOutC = 88) {
+  const sIn = Math.min(70, Math.max(5, solidsFeedPct)) / 100;
+  const sOut = 1 - (Math.min(15, Math.max(0.5, powderMoistPct)) / 100);
+  const powderKgH = (feedKgH * sIn) / sOut;
+  const evapWaterKgH = Math.max(0, feedKgH - powderKgH);
+
+  // بار حرارتی تبخیر آب (گرمای نهان ~ 2350 kJ/kg) و دبی هوای داغ مورد نیاز
+  const qEvapKW = (evapWaterKgH * 2350) / 3600;
+  const airDeltaT = Math.max(25, tAirInC - tAirOutC);
+  const airMassKgH = (evapWaterKgH * 2350) / (1.02 * airDeltaT * 0.88); // لحاظ تلفات بدنه برج
+  const thermalEffPct = ((tAirInC - tAirOutC) / Math.max(50, tAirInC - 25)) * 100;
+
+  const report = [
+    `• خوراک مایع: ${feedKgH} kg/h (${solidsFeedPct}% جامد) → پودر خشک تولیدی: ${powderKgH.toFixed(1)} kg/h (رطوبت نهایی ${powderMoistPct}%)`,
+    `• آب تبخیرشده در محفظه اتمایزر: ${evapWaterKgH.toFixed(1)} kg/h (توان تبخیر: ${qEvapKW.toFixed(1)} kW)`,
+    `• هوای داغ مورد نیاز (${tAirInC}°C → ${tAirOutC}°C): ${Math.round(airMassKgH).toLocaleString()} kg/h | راندمان حرارتی برج: ${thermalEffPct.toFixed(1)}%`
+  ].join('\n');
+
+  _safeAppendChat('🌫️ شبیه‌ساز خشک‌کن پاششی صنعتی (Spray Dryer · Block 254)', report, '#fb923c');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['خشک کن پاششی', 'خشک‌کن پاششی', 'اتمایزر', 'اسپری درایر', 'spray dryer', 'spray drying'],
+    fn: (raw, n) => _solveSprayDryer(n[0] || 1200, n[1] || 28, n[2] || 3.5, n[3] || 195, n[4] || 88)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
