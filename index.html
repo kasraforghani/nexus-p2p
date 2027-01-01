@@ -10287,6 +10287,40 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 197: Compressible Gas Flow, Mach Number & Choked Nozzle (Zero-GC)
+// =========================================================================
+function _solveCompressibleGasFlow(velMS = 180, tempC = 40, molWeight = 28.97, gamma = 1.4, pUpBar = 10, pDownBar = 4) {
+  const tK = tempC + 273.15;
+  const rSpecific = 8314.46 / Math.max(2, molWeight); // J/(kg.K)
+  const soundSpeedMS = Math.sqrt(gamma * rSpecific * tK);
+  const machNum = velMS / Math.max(1, soundSpeedMS);
+
+  // نسبت فشار بحرانی خفگی جریان (Critical Pressure Ratio for Choked Flow)
+  const critPRatio = Math.pow(2 / (gamma + 1), gamma / (gamma - 1));
+  const actualPRatio = pDownBar / Math.max(0.1, pUpBar);
+  const isChoked = actualPRatio <= critPRatio;
+
+  const regime = machNum < 0.3 ? 'تراکم‌ناپذیر (Incompressible · Ma < 0.3)'
+               : (machNum < 1.0 ? 'زیرصوت تراکم‌پذیر (Subsonic Compressible)'
+               : 'فراصوت (Supersonic · Ma ≥ 1.0)');
+
+  const report = [
+    `• سرعت صوت در گاز (T=${tempC}°C | MW=${molWeight}): ${soundSpeedMS.toFixed(1)} m/s | عدد ماخ (Ma): ${machNum.toFixed(3)} → ${regime}`,
+    `• نسبت فشار عملیاتی (P₂/P₁ = ${actualPRatio.toFixed(2)}) در برابر نسبت بحرانی خفگی (${critPRatio.toFixed(3)}): ${isChoked ? '⚠️ جریان خفه در گلوگاه (Choked Sonic Flow)' : '✅ جریان زیربحرانی (Non-Choked)'}`
+  ].join('\n');
+
+  _safeAppendChat('🚀 شبیه‌ساز جریان تراکم‌پذیر گازها و نازل (Block 197)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['تراکم پذیر', 'تراکم‌پذیر', 'عدد ماخ', 'سرعت صوت', 'جریان خفه', 'نازل', 'mach', 'choked'],
+    fn: (raw, n) => _solveCompressibleGasFlow(n[0] || 180, n[1] || 40, n[2] || 28.97, n[3] || 1.4, n[4] || 10, n[5] || 4)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
