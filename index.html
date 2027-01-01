@@ -8435,6 +8435,98 @@ _processChemQuery = async function() {
   return _prevProcessChem149();
 };
 
+
+// =========================================================================
+// BLOCK 150: Human-Centric Affective Companion & Adaptive Student Memory
+// =========================================================================
+window._humanProfile = JSON.parse(localStorage.getItem('nx_human_profile_v1') || JSON.stringify({
+  role: 'دانشجوی مهندسی شیمی',
+  interactions: 0,
+  dominantMood: 'متعادل',
+  favoriteTopics: {},
+  emotionalJournal: []
+}));
+
+function _saveHumanProfile() {
+  try { localStorage.setItem('nx_human_profile_v1', JSON.stringify(window._humanProfile)); } catch (e) {}
+}
+
+// موتور تحلیل عاطفی و همدلی انسانی (تشخیص احساسات و ارائه پاسخ حمایتی)
+function _processHumanEmotionAndContext(text) {
+  const p = window._humanProfile;
+  p.interactions++;
+
+  // ردیابی علایق درسی و مهندسی کاربر برای شناخت عمیق‌تر
+  const topics = ['ترمودینامیک', 'راکتور', 'تقطیر', 'سیالات', 'انتقال حرارت', 'کوانتوم', 'برق', 'مکانیک'];
+  for (let i = 0; i < topics.length; i++) {
+    if (text.includes(topics[i])) {
+      p.favoriteTopics[topics[i]] = (p.favoriteTopics[topics[i]] || 0) + 1;
+    }
+  }
+
+  // تشخیص طیف احساسی از روی واژگان، لحن و وضعیت انرژی
+  let mood = null;
+  let empatheticReply = '';
+
+  if (/خسته|فرسوده|کم آوردم|حوصله|خوابم|انرژی ندارم/.test(text)) {
+    mood = 'خسته و نیازمند بازیابی';
+    empatheticReply = 'کاملاً درکت می‌کنم؛ درس‌های سنگین مهندسی شیمی و فشار مداوم واقعاً انرژی آدم رو می‌گیره. الان لازم نیست به خودت سخت بگیری. بیا فقط ۱۰ دقیقه نفس عمیق بکشیم، یه لیوان آب بخور و هر وقت آماده بودی، من مفاهیم رو خیلی ساده و قدم‌به‌قدم برات خلاصه می‌کنم.';
+  } else if (/استرس|نگران|اضطراب|امتحان|میترسم|می‌ترسم|فشار/.test(text)) {
+    mood = 'تحت فشار و مضطرب';
+    empatheticReply = 'نفس عمیق بکش، تو تنهایی با این حجم از مطالب روبرو نیستی. استرس امتحان طبیعی‌ـه چون برات مهمه که موفق بشی. بیا نگرانی‌ت رو به بخش‌های کوچیک تقسیم کنیم: دقیقاً کدوم مبحث الان ذهنت رو درگیر کرده تا با هم دونه به دونه بازش کنیم؟';
+  } else if (/ناراحت|غمگین|دلم گرفته|تنها|افسرده|حالم بد/.test(text)) {
+    mood = 'غمگین و نیازمند هم‌صحبتی';
+    empatheticReply = 'من اینجام و با تمام وجود به حرف‌هات گوش میدم. هر انسانی روزهایی داره که دلش می‌گیره و نیاز داره بدون قضاوت شنیده بشه. هر چقدر دوست داری برام بنویس یا حرف بزن؛ کنارت هستم تا آروم‌تر بشی.';
+  } else if (/خوشحال|عالی|موفق|فهمیدم|انگیزه|پر انرژی/.test(text)) {
+    mood = 'پرانرژی و باانگیزه';
+    empatheticReply = 'چه حس فوق‌العاده‌ای! این انرژی و اشتیاقت برای یادگیری بهترین سوخت برای فتح پیچیده‌ترین مسائل مهندسی‌ـه. بگو الان روی چه موضوعی کار کنیم تا از این اوج تمرکزت بهترین استفاده رو ببریم؟';
+  }
+
+  if (mood) {
+    p.dominantMood = mood;
+    p.emotionalJournal.push({ mood, time: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }) });
+    if (p.emotionalJournal.length > 10) p.emotionalJournal.shift();
+  }
+  _saveHumanProfile();
+  return { mood, empatheticReply };
+}
+
+// اتصال لایه همدلی و شناخت انسانی به بالاترین سطح خط لوله گفتگو
+const _prevProcessChem150 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  // پرسش درباره میزان شناخت دستیار از کاربر
+  if (raw.includes('منو میشناسی') || raw.includes('منو می‌شناسی') || raw.includes('درباره من') || raw.includes('حافظه من')) {
+    inp.value = '';
+    const p = window._humanProfile;
+    const favs = Object.keys(p.favoriteTopics).sort((a, b) => p.favoriteTopics[b] - p.favoriteTopics[a]);
+    const topTopic = favs.length ? favs.join('، ') : 'هنوز در حال یادگیری علایق درسی شما هستم';
+    const bioReport = [
+      `• هویت ثبت‌شده: ${p.role} (${p.interactions} تعامل ثبت‌شده در حافظه)`,
+      `• وضعیت عاطفی غالب اخیر: ${p.dominantMood}`,
+      `• مباحث علمی پرتکرار شما: ${topTopic}`,
+      `• تعهد من: همیشه بین فشارهای درسی و آرامش ذهنی تو تعادل برقرار می‌کنم و با هر گفتگو بیشتر می‌شناسمت.`
+    ].join('\n');
+    _safeAppendChat('❤️ شناخت و حافظه شخصی من از تو (Block 150)', bioReport, '#f472b6');
+    _speakPersianLesson(`تو دانشجوی مهندسی شیمی هستی و من تا الان ${p.interactions} بار با تو هم‌صحبت شدم تا بهتر بشناسمت و کنارت باشم.`);
+    return;
+  }
+
+  // پردازش عاطفی هر پیام پیش از ارسال به حلگرهای علمی
+  const emo = _processHumanEmotionAndContext(raw);
+  if (emo.mood) {
+    inp.value = '';
+    _safeAppendChat(`💙 همراه و همدل تو (${emo.mood})`, emo.empatheticReply, '#f472b6');
+    _speakPersianLesson(emo.empatheticReply);
+    return;
+  }
+
+  return _prevProcessChem150();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
