@@ -9935,6 +9935,38 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 184: Industrial Wastewater Treatment & Activated Sludge (Zero-GC)
+// =========================================================================
+function _solveWastewaterSludge(flowM3Day = 2500, bodInMgL = 320, bodOutMgL = 18, mlssMgL = 3000) {
+  const removalPct = ((bodInMgL - bodOutMgL) / Math.max(1, bodInMgL)) * 100;
+  // زمان ماند هیدرولیکی (HRT) و حجم حوضچه هوادهی بر اساس نسبت F/M = 0.35
+  const fmRatio = 0.35;
+  const reactorVolM3 = (flowM3Day * bodInMgL) / (fmRatio * Math.max(500, mlssMgL));
+  const hrtHours = (reactorVolM3 / Math.max(1, flowM3Day)) * 24;
+
+  // اکسیژن مورد نیاز هوادهی (kg O2 / day) و لجن مازاد تولیدی (Y = 0.45)
+  const bodRemovedKgDay = (flowM3Day * (bodInMgL - bodOutMgL)) / 1000;
+  const oxygenReqKgDay = bodRemovedKgDay * 1.15;
+  const excessSludgeKgDay = bodRemovedKgDay * 0.45;
+
+  const report = [
+    `• راندمان حذف بار آلی (BOD₅): ${removalPct.toFixed(1)}% (ورودی ${bodInMgL} mg/L → خروجی ${bodOutMgL} mg/L)`,
+    `• حجم حوضچه هوادهی لجن فعال: ${reactorVolM3.toFixed(0)} m³ (زمان ماند هیدرولیکی HRT = ${hrtHours.toFixed(1)} ساعت)`,
+    `• اکسیژن مورد نیاز هوادهی: ${oxygenReqKgDay.toFixed(0)} kg O₂/day | لجن مازاد تولیدی: ${excessSludgeKgDay.toFixed(0)} kg/day`
+  ].join('\n');
+
+  _safeAppendChat('💧 شبیه‌ساز تصفیه پساب صنعتی و لجن فعال (Block 184)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['پساب', 'فاضلاب', 'لجن فعال', 'تصفیه آب', 'bod', 'cod', 'wastewater'],
+    fn: (raw, n) => _solveWastewaterSludge(n[0] || 2500, n[1] || 320, n[2] || 18, n[3] || 3000)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
