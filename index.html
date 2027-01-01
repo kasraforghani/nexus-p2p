@@ -9434,6 +9434,35 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 169: Fluid Catalytic Cracking (FCC) & Refining Solver (Zero-GC)
+// =========================================================================
+function _solveFCCRefining(riserTempC = 525, catToOil = 6.5, feedBPD = 25000) {
+  // مدل سینتیکی تبدیل خوراک سنگین نفتی در رایزر FCC
+  const tFactor = Math.min(1.18, Math.max(0.75, (riserTempC - 450) / 85));
+  const convPct = Math.min(86.0, 48.0 + catToOil * 3.8 * tFactor);
+  const gasolineYieldPct = convPct * 0.62;
+  const lpgYieldPct = convPct * 0.21;
+  const cokeYieldPct = 3.2 + catToOil * 0.35;
+  const gasolineBPD = (feedBPD * gasolineYieldPct) / 100;
+
+  const report = [
+    `• شرایط عملیاتی رایزر: دما = ${riserTempC}°C | نسبت کاتالیست به نفت (C/O) = ${catToOil}`,
+    `• درصد تبدیل کل خوراک (Conversion): ${convPct.toFixed(1)}% | کک تولیدی روی کاتالیست: ${cokeYieldPct.toFixed(2)}%`,
+    `• بازده برش بنزین: ${gasolineYieldPct.toFixed(1)}% (${Math.round(gasolineBPD).toLocaleString()} بشکه/روز) | بازده LPG: ${lpgYieldPct.toFixed(1)}%`
+  ].join('\n');
+
+  _safeAppendChat('🛢️ شبیه‌ساز پالایشگاه و شکست کاتالیستی (FCC · Block 169)', report, '#fbbf24');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['پالایش', 'شکست کاتالیستی', 'بنزین', 'کاتالیست به نفت', 'fcc', 'cracking'],
+    fn: (raw, n) => _solveFCCRefining(n[0] || 525, n[1] || 6.5, n[2] || 25000)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
