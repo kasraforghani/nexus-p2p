@@ -10254,6 +10254,39 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 195: Industrial Steam Boiler & CHP Cogeneration Solver (Zero-GC)
+// =========================================================================
+function _solveBoilerAndCHP(steamTonH = 25, fuelKgH = 1850, pHighBar = 45, pLowBar = 4.5, etaTurbPct = 78) {
+  // آنتالپی بخار سوپرهیت (~3210 kJ/kg) و آب تغذیه 105°C (~440 kJ/kg)
+  const deltaH_kJkg = 3210 - 440;
+  const heatAbsorbedKW = (steamTonH * 1000 * deltaH_kJkg) / 3600;
+  // ارزش حرارتی سوخت گاز طبیعی/گازوئیل (~43,500 kJ/kg)
+  const fuelEnergyKW = (fuelKgH * 43500) / 3600;
+  const boilerEffPct = Math.min(96, (heatAbsorbedKW / Math.max(1, fuelEnergyKW)) * 100);
+  const evapRatio = (steamTonH * 1000) / Math.max(1, fuelKgH);
+
+  // محاسبه توان الکتریکی توربین تولید هم‌زمان (CHP Back-Pressure Turbine)
+  const isentropicDropKJkg = 420 * Math.log(Math.max(1.2, pHighBar / Math.max(1, pLowBar))) / 2.3;
+  const chpPowerKW = ((steamTonH * 1000) / 3600) * isentropicDropKJkg * (etaTurbPct / 100);
+
+  const report = [
+    `• تولید بخار: ${steamTonH} ton/h (سوخت مصرفی: ${fuelKgH} kg/h) → نسبت تبخیر: ${evapRatio.toFixed(2)} kg بخار / kg سوخت`,
+    `• راندمان حرارتی دیگ بخار (Boiler Efficiency): ${boilerEffPct.toFixed(1)}% (بار حرارتی جذب‌شده: ${heatAbsorbedKW.toFixed(0)} kW)`,
+    `• توان برق تولید هم‌زمان توربین بخار (CHP از ${pHighBar} به ${pLowBar} bar): ${chpPowerKW.toFixed(0)} kW`
+  ].join('\n');
+
+  _safeAppendChat('🚂 شبیه‌ساز دیگ بخار و نیروگاه تولید هم‌زمان CHP (Block 195)', report, '#fb923c');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['بویلر', 'دیگ بخار', 'توربین بخار', 'تولید همزمان', 'chp', 'boiler', 'rankine'],
+    fn: (raw, n) => _solveBoilerAndCHP(n[0] || 25, n[1] || 1850, n[2] || 45, n[3] || 4.5, n[4] || 78)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
