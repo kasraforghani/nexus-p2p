@@ -9090,6 +9090,73 @@ _processChemQuery = async function() {
   return _prevProcessChem159();
 };
 
+
+// =========================================================================
+// BLOCK 161: Automated P&ID Diagram & Instrumentation Drawer (Zero-GC)
+// =========================================================================
+function _drawPIDDiagram(unitName = 'راکتور کاتالیستی R-101') {
+  const box = document.getElementById('studio-3d-box');
+  if (box) box.style.display = 'block';
+  const cvs = document.getElementById('canvas-3d');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const W = cvs.width, H = cvs.height;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 1.6;
+  ctx.font = '9px monospace';
+  ctx.fillStyle = '#e2e8f0';
+
+  // ۱. رسم مخزن اصلی فرآیند (Vessel / Reactor)
+  const vx = 115, vy = 35, vw = 50, vh = 80;
+  ctx.strokeRect(vx, vy, vw, vh);
+  ctx.fillText('R-101', vx + 11, vy + 43);
+
+  // ۲. خط لوله ورودی همراه با شیر کنترل (Control Valve FC-101)
+  ctx.beginPath();
+  ctx.moveTo(20, 60); ctx.lineTo(52, 60);
+  ctx.moveTo(68, 60); ctx.lineTo(vx, 60);
+  ctx.stroke();
+  // نماد پاپیونی شیر کنترل
+  ctx.beginPath();
+  ctx.moveTo(52, 54); ctx.lineTo(68, 66); ctx.lineTo(68, 54); ctx.lineTo(52, 66); ctx.closePath();
+  ctx.stroke();
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillText('FCV-101', 42, 46);
+
+  // ۳. حلقه ابزاردقیق دما و فشار (TI-102 & PI-103)
+  ctx.strokeStyle = '#4be07a';
+  ctx.beginPath(); ctx.arc(vx + vw + 35, 50, 12, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(vx + vw, 50); ctx.lineTo(vx + vw + 23, 50); ctx.stroke();
+  ctx.fillStyle = '#4be07a';
+  ctx.fillText('TI-102', vx + vw + 20, 53);
+
+  ctx.beginPath(); ctx.arc(vx + vw + 35, 95, 12, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(vx + vw, 95); ctx.lineTo(vx + vw + 23, 95); ctx.stroke();
+  ctx.fillText('PI-103', vx + vw + 20, 98);
+
+  // ۴. خط خروجی محصول
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath(); ctx.moveTo(vx + vw/2, vy + vh); ctx.lineTo(vx + vw/2, H - 12); ctx.lineTo(W - 20, H - 12); ctx.stroke();
+
+  _safeAppendChat(`📐 نقشه استاندارد لوله‌کشی و ابزاردقیق (P&ID · ${unitName})`,
+    'تجهیزات ترسیم‌شده: مخزن واکنش R-101، شیر کنترل دبی FCV-101، نشانگر دمای TI-102 و نشانگر فشار PI-103 روی کنواس رسم شدند.', '#38bdf8');
+}
+
+const _prevProcessChem161 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  if (raw.toLowerCase().includes('p&id') || raw.includes('ابزاردقیق') || raw.includes('نقشه لوله') || raw.includes('دیاگرام')) {
+    inp.value = '';
+    return _drawPIDDiagram(raw);
+  }
+  return _prevProcessChem161();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
