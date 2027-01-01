@@ -10223,6 +10223,37 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 194: Industrial Cooling Tower (Range/Approach/Makeup) (Zero-GC)
+// =========================================================================
+function _solveCoolingTower(circFlowM3H = 500, tHotC = 42, tColdC = 30, tWetBulbC = 24, cyclesCoc = 5) {
+  const rangeC = Math.max(1, tHotC - tColdC);
+  const approachC = Math.max(1, tColdC - tWetBulbC);
+  const thermalEffPct = (rangeC / (rangeC + approachC)) * 100;
+
+  // نرخ تبخیر استاندارد: ~ 0.00153 * Q * Range (بر حسب m3/h)
+  const evapLossM3H = 0.00153 * circFlowM3H * rangeC;
+  // دبی زیرآب (Blowdown) برای کنترل غلظت املاح (Cycles of Concentration)
+  const blowdownM3H = evapLossM3H / Math.max(1.2, cyclesCoc - 1);
+  const makeupWaterM3H = evapLossM3H + blowdownM3H;
+
+  const report = [
+    `• رنج خنک‌سازی (Range): ${rangeC.toFixed(1)}°C | اپروچ (Approach): ${approachC.toFixed(1)}°C → راندمان برج: ${thermalEffPct.toFixed(1)}%`,
+    `• دبی گردش آب: ${circFlowM3H} m³/h | تلفات تبخیر: ${evapLossM3H.toFixed(2)} m³/h | زیرآب (Blowdown): ${blowdownM3H.toFixed(2)} m³/h`,
+    `• کل آب جبرانی مورد نیاز (Makeup Water با COC=${cyclesCoc}): ${makeupWaterM3H.toFixed(2)} m³/h`
+  ].join('\n');
+
+  _safeAppendChat('❄️ شبیه‌ساز برج خنک‌کننده صنعتی و آب جبرانی (Block 194)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['برج خنک کننده', 'برج خنک‌کننده', 'اپروچ', 'آب جبرانی', 'حباب مرطوب', 'cooling tower'],
+    fn: (raw, n) => _solveCoolingTower(n[0] || 500, n[1] || 42, n[2] || 30, n[3] || 24, n[4] || 5)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
