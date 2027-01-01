@@ -10455,6 +10455,42 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 203: Dimensionless Groups (Re, Pr, Nu, Sc, Sh, Pe) & Scale-Up (Zero-GC)
+// =========================================================================
+function _solveDimensionlessGroups(velMS = 2.0, diaM = 0.05, rho = 1000, viscPas = 0.001, cp = 4184, kCond = 0.6, dAB = 1.5e-9) {
+  const nuKin = viscPas / Math.max(1e-4, rho);
+  const alphaTherm = kCond / Math.max(1, rho * cp);
+
+  const Re = (velMS * diaM) / nuKin;
+  const Pr = nuKin / alphaTherm;
+  const Sc = nuKin / Math.max(1e-12, dAB);
+  const PeHeat = Re * Pr;
+
+  // همبستگی دیتوس-بولتر برای عدد ناسلت و همبستگی جرم شروود
+  const Nu = Re > 4000 ? 0.023 * Math.pow(Re, 0.8) * Math.pow(Pr, 0.4) : 3.66;
+  const Sh = Re > 4000 ? 0.023 * Math.pow(Re, 0.8) * Math.pow(Sc, 0.33) : 3.66;
+
+  const hConv = (Nu * kCond) / diaM;
+  const kcMass = (Sh * dAB) / diaM;
+
+  const report = [
+    `• مومنتوم و حرارت: Re = ${Math.round(Re).toLocaleString()} | Pr = ${Pr.toFixed(2)} | Nu = ${Nu.toFixed(1)} | Pe = ${Math.round(PeHeat).toLocaleString()}`,
+    `• انتقال جرم: Sc = ${Math.round(Sc).toLocaleString()} | Sh = ${Sh.toFixed(1)}`,
+    `• ضرایب همرفتی استخراج‌شده: ضریب انتقال حرارت h = ${hConv.toFixed(0)} W/(m²·K) | ضریب انتقال جرم kc = ${kcMass.toExponential(2)} m/s`
+  ].join('\n');
+
+  _safeAppendChat('📐 محاسبه‌گر جامع اعداد بی‌بُعد و هم‌شکل‌سازی (Block 203)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['بی بعد', 'بی‌بُعد', 'ناسلت', 'پرانتل', 'اشمیت', 'شروود', 'باکینگهام', 'nusselt', 'prandtl', 'schmidt', 'dimensionless'],
+    fn: (raw, n) => _solveDimensionlessGroups(n[0] || 2.0, n[1] || 0.05, n[2] || 1000, n[3] || 0.001, n[4] || 4184, n[5] || 0.6, n[6] || 1.5e-9)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
