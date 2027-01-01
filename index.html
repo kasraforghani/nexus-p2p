@@ -9708,6 +9708,43 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 177: Liquid-Liquid Extraction (LLE) & Stage Solver (Zero-GC)
+// =========================================================================
+function _solveLiquidExtraction(xFeed = 0.15, xRaffOut = 0.01, kdDist = 2.8, sToFRatio = 0.65) {
+  // فاکتور استخراج E = Kd * (S / F)
+  const E = kdDist * sToFRatio;
+  const recoveryPct = ((xFeed - xRaffOut) / Math.max(1e-6, xFeed)) * 100;
+  let nStages = 1;
+
+  if (Math.abs(E - 1.0) < 0.01) {
+    nStages = (xFeed - xRaffOut) / Math.max(1e-6, xRaffOut);
+  } else if (E > 1.0) {
+    const term = (xFeed / Math.max(1e-6, xRaffOut)) * (1 - 1 / E) + (1 / E);
+    nStages = Math.log(Math.max(1.01, term)) / Math.log(E);
+  } else {
+    nStages = Infinity;
+  }
+
+  const report = !Number.isFinite(nStages)
+    ? `⚠️ فاکتور استخراج E = ${E.toFixed(2)} کمتر از ۱ است؛ نسبت حلال به خوراک (S/F) باید افزایش یابد.`
+    : [
+        `• درصد بازیابی ماده موثره: ${recoveryPct.toFixed(1)}% (رافینات ورودی ${(xFeed*100).toFixed(1)}% → خروجی ${(xRaffOut*100).toFixed(2)}%)`,
+        `• فاکتور استخراج (Extraction Factor E): ${E.toFixed(2)} (ضریب توزیع Kd = ${kdDist})`,
+        `• تعداد مراحل تعادلی مخالف‌جریان: ${nStages.toFixed(1)} مرحله`
+      ].join('\n');
+
+  _safeAppendChat('🧪 شبیه‌ساز استخراج مایع-مایع (LLE · Block 177)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['استخراج', 'مایع مایع', 'رافینات', 'اکسترکت', 'extraction', 'lle'],
+    fn: (raw, n) => _solveLiquidExtraction(n[0] || 0.15, n[1] || 0.01, n[2] || 2.8, n[3] || 0.65)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
