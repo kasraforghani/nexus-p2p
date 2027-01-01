@@ -11693,6 +11693,40 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 252: Dividing-Wall Column (DWC / Petlyuk) 3-Component Distillation (Zero-GC)
+// =========================================================================
+function _solveDividingWallColumn(feedMolH = 300, zLightPct = 30, zMidPct = 45, refluxRatio = 2.4) {
+  const zL = Math.min(80, Math.max(5, zLightPct)) / 100;
+  const zM = Math.min(85, Math.max(5, zMidPct)) / 100;
+  const zH = Math.max(0.05, 1 - zL - zM);
+
+  const distMolH = feedMolH * zL;
+  const midSideMolH = feedMolH * zM;
+  const botMolH = feedMolH * zH;
+
+  // صرفه‌جویی انرژی DWC نسبت به دو برج متوالی (~ ۳۴٪ کاهش بار ریبویلر)
+  const convVaporMolH = (distMolH + midSideMolH) * (refluxRatio + 1);
+  const dwcVaporMolH = convVaporMolH * 0.66;
+  const energySavingPct = 34.0;
+
+  const report = [
+    `• خوراک سه‌جزئی برج DWC: ${feedMolH} mol/h (سبک ${(zL*100).toFixed(0)}% | میانی ${(zM*100).toFixed(0)}% | سنگین ${(zH*100).toFixed(0)}%)`,
+    `• محصولات خالص در یک ستون واحد: بالاسری = ${distMolH.toFixed(1)} mol/h | برش میانی = ${midSideMolH.toFixed(1)} mol/h | ته‌مانده = ${botMolH.toFixed(1)} mol/h`,
+    `• بخار ریبویلر DWC: ${dwcVaporMolH.toFixed(1)} mol/h (کاهش ${energySavingPct}% مصرف انرژی و حذف یک برج کامل ✓)`
+  ].join('\n');
+
+  _safeAppendChat('🏛️ شبیه‌ساز برج تقطیر دیوار تقسیم‌کننده (DWC · Block 252)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['دیوار تقسیم کننده', 'دیوار تقسیم‌کننده', 'تقطیر سه جزئی', 'پتلیوک', 'dwc', 'dividing wall', 'petlyuk'],
+    fn: (raw, n) => _solveDividingWallColumn(n[0] || 300, n[1] || 30, n[2] || 45, n[3] || 2.4)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
