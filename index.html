@@ -11372,6 +11372,36 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 238: Temperature Swing Adsorption (TSA) VOC & Solvent Recovery (Zero-GC)
+// =========================================================================
+function _solveTSASolventRecovery(airFlowNm3H = 8000, vocConcGM3 = 4.5, carbonBedKg = 650, regenTempC = 160) {
+  // ظرفیت کاری مفید کربن فعال در چرخه TSA (~ 18% وزنی در دمای 30 C)
+  const workingCapKg = carbonBedKg * 0.18;
+  const vocLoadKgH = (airFlowNm3H * vocConcGM3) / 1000;
+  const adsCycleHours = workingCapKg / Math.max(0.1, vocLoadKgH);
+
+  // راندمان بازیافت حلال با بخار داغ (۹۶.۵٪) و مصرف بخار احیا (~ 3.2 kg بخار به ازای هر kg حلال)
+  const recoveredSolventKgH = vocLoadKgH * 0.965;
+  const regenSteamKgH = recoveredSolventKgH * 3.2 * (regenTempC / 160);
+
+  const report = [
+    `• جریان هوای آلوده: ${airFlowNm3H.toLocaleString()} Nm³/h (غلظت VOC: ${vocConcGM3} g/m³) | جرم بستر کربن فعال: ${carbonBedKg} kg`,
+    `• ظرفیت کاری مفید بستر (TSA Working Capacity): ${workingCapKg.toFixed(1)} kg → زمان کارکرد تا احیا: ${adsCycleHours.toFixed(1)} ساعت`,
+    `• حلال خالص بازیافت‌شده: ${recoveredSolventKgH.toFixed(2)} kg/h (راندمان 96.5%) | بخار احیا (${regenTempC}°C): ${regenSteamKgH.toFixed(1)} kg/h`
+  ].join('\n');
+
+  _safeAppendChat('♻️ شبیه‌ساز جذب سطحی نوسان دما و بازیافت حلال (TSA · Block 238)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['نوسان دما', 'بازیافت حلال', 'آلی فرار', 'احیای حرارتی', 'tsa', 'voc', 'solvent recovery'],
+    fn: (raw, n) => _solveTSASolventRecovery(n[0] || 8000, n[1] || 4.5, n[2] || 650, n[3] || 160)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
