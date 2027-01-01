@@ -10530,6 +10530,39 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 206: Industrial Agitator, Impeller Power & Mixing Time Solver (Zero-GC)
+// =========================================================================
+function _solveAgitatorMixing(rpm = 180, impellerDiaM = 0.6, rho = 1050, viscPas = 0.005, powerNumNp = 5.0) {
+  const nRevSec = rpm / 60;
+  const d = Math.max(0.05, impellerDiaM);
+  // عدد رینولدز هم‌زن: Re_imp = (rho * N * D^2) / mu
+  const reImp = (rho * nRevSec * d * d) / Math.max(1e-5, viscPas);
+  // توان مصرفی پره: P = Np * rho * N^3 * D^5
+  const powerWatt = powerNumNp * rho * Math.pow(nRevSec, 3) * Math.pow(d, 5);
+  const powerKW = powerWatt / 1000;
+  // سرعت نوک پره (Tip Speed = pi * D * N) و زمان اختلاط تقریبی (Theta_m ~ 5.2 / N)
+  const tipSpeedMS = Math.PI * d * nRevSec;
+  const blendTimeSec = reImp > 10000 ? (5.2 / Math.max(0.1, nRevSec)) : (35 / Math.max(0.1, nRevSec));
+
+  const regime = reImp > 10000 ? 'کاملاً متلاطم (Fully Turbulent)' : (reImp < 10 ? 'آرام (Laminar)' : 'انتقالی (Transitional)');
+  const report = [
+    `• مشخصات هم‌زن (${rpm} RPM | قطر پره ${d} m | Np = ${powerNumNp}): Re = ${Math.round(reImp).toLocaleString()} → ${regime}`,
+    `• توان مورد نیاز شفت هم‌زن: ${powerKW.toFixed(2)} kW | سرعت نوک پره (Tip Speed): ${tipSpeedMS.toFixed(2)} m/s`,
+    `• زمان تخمینی اختلاط همگن (۹۵٪): ${blendTimeSec.toFixed(1)} ثانیه`
+  ].join('\n');
+
+  _safeAppendChat('🔄 شبیه‌ساز هم‌زن‌های صنعتی و مخازن اختلاط (Block 206)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['همزن', 'هم‌زن', 'اختلاط', 'راشتون', 'پره', 'agitator', 'impeller', 'mixing'],
+    fn: (raw, n) => _solveAgitatorMixing(n[0] || 180, n[1] || 0.6, n[2] || 1050, n[3] || 0.005, n[4] || 5.0)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
