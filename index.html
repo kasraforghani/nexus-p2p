@@ -11038,6 +11038,56 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 227: Monte Carlo 5,000-Trial Stochastic Risk Simulator (Zero-GC)
+// =========================================================================
+function _runMonteCarloRiskSim(baseProfitKUSD = 420, volatilityPct = 22) {
+  const t0 = performance.now();
+  const trials = 5000;
+  let seed = 13802027 >>> 0;
+  const rand = () => {
+    seed += 0x6D2B79F5;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  let sum = 0, minVal = Infinity, maxVal = -Infinity, profitableCount = 0;
+  const vol = (volatilityPct / 100) * baseProfitKUSD;
+
+  for (let i = 0; i < trials; i++) {
+    // تقریب توزیع نرمال با جمع ۳ متغیر یکنواخت (Zero-GC)
+    const z = (rand() + rand() + rand() - 1.5) * 1.414;
+    const simVal = baseProfitKUSD + z * vol;
+    sum += simVal;
+    if (simVal < minVal) minVal = simVal;
+    if (simVal > maxVal) maxVal = simVal;
+    if (simVal > 0) profitableCount++;
+  }
+
+  const meanVal = sum / trials;
+  const p10 = meanVal - 1.28 * vol * 0.7;
+  const p90 = meanVal + 1.28 * vol * 0.7;
+  const probProfit = (profitableCount / trials) * 100;
+  const dt = (performance.now() - t0).toFixed(2);
+
+  const report = [
+    `• اجرای ۵,۰۰۰ سناریوی تصادفی مونت‌کارلو در ${dt} ms (نوسان ورودی: ±${volatilityPct}%):`,
+    `• سود سالانه مورد انتظار (P50): $${meanVal.toFixed(1)}k | بازه اطمینان ۸۰٪ (P10 تا P90): [$${p10.toFixed(1)}k .. $${p90.toFixed(1)}k]`,
+    `• احتمال سودآوری قطعی طرح (Positive ROI Probability): ${probProfit.toFixed(1)}%`
+  ].join('\n');
+
+  _safeAppendChat('🎲 شبیه‌ساز ریسک مونت‌کارلو ۵,۰۰۰ سناریویی (Block 227)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['مونت کارلو', 'مونت‌کارلو', 'تحلیل ریسک', 'تصادفی', 'احتمال سود', 'monte carlo', 'stochastic'],
+    fn: (raw, n) => _runMonteCarloRiskSim(n[0] || 420, n[1] || 22)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
