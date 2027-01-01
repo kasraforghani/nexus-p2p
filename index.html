@@ -9745,6 +9745,37 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 178: Fluidized Bed Reactor (Umf, Ut & Ergun Equation) (Zero-GC)
+// =========================================================================
+function _solveFluidizedBed(dpMicron = 250, rhoPart = 1800, rhoGas = 1.2, muGas = 1.8e-5) {
+  const dpM = dpMicron * 1e-6;
+  const g = 9.80665;
+  // محاسبه عدد بدون بعد آرشمیدس (Archimedes Number)
+  const Ar = (Math.pow(dpM, 3) * rhoGas * Math.max(1, rhoPart - rhoGas) * g) / (muGas * muGas);
+  // رابطه ون و یو (Wen & Yu) برای عدد رینولدز حداقل سیال‌سازی
+  const reMf = Math.sqrt(33.7 * 33.7 + 0.0408 * Ar) - 33.7;
+  const uMf = (reMf * muGas) / (dpM * rhoGas);
+  // تخمین سرعت فرار ذرات (Terminal Velocity Ut)
+  const uTerminal = uMf * 14.5;
+
+  const report = [
+    `• مشخصات ذرات کاتالیست: قطر = ${dpMicron} µm | چگالی = ${rhoPart} kg/m³ (عدد آرشمیدس: ${Ar.toFixed(0)})`,
+    `• سرعت حداقل سیال‌سازی (U_mf): ${uMf.toFixed(4)} m/s (${(uMf * 100).toFixed(2)} cm/s)`,
+    `• سرعت حد فرار ذرات (U_t): ${uTerminal.toFixed(2)} m/s → بازه سرعت عملیاتی ایمن: ${(uMf * 2).toFixed(3)} تا ${(uTerminal * 0.5).toFixed(2)} m/s`
+  ].join('\n');
+
+  _safeAppendChat('🌪️ شبیه‌ساز راکتور بستر سیال و معادله ارگون (Block 178)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['بستر سیال', 'سیال سازی', 'ارگون', 'سرعت حداقل', 'fluidized', 'ergun'],
+    fn: (raw, n) => _solveFluidizedBed(n[0] || 250, n[1] || 1800, n[2] || 1.2, n[3] || 1.8e-5)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
