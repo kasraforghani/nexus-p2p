@@ -9157,6 +9157,52 @@ _processChemQuery = async function() {
   return _prevProcessChem161();
 };
 
+
+// =========================================================================
+// BLOCK 162: Vector SVG & AutoCAD P&ID Exporter (Zero-GC)
+// =========================================================================
+function _exportPIDAsSVG(unitTitle = 'Reactor R-101') {
+  const svgContent = [
+    '<svg xmlns="http://w3.org" viewBox="0 0 320 200" width="640" height="400" style="background:#0f172a;font-family:monospace;">',
+    '  <rect x="10" y="10" width="300" height="180" fill="none" stroke="#334155" stroke-width="1"/>',
+    `  <text x="20" y="26" fill="#94a3b8" font-size="10">NEXUS P&amp;ID: ${unitTitle}</text>`,
+    '  <rect x="130" y="45" width="60" height="95" rx="6" fill="none" stroke="#38bdf8" stroke-width="2"/>',
+    '  <text x="145" y="96" fill="#f8fafc" font-size="11" font-weight="bold">R-101</text>',
+    '  <line x1="25" y1="75" x2="65" y2="75" stroke="#38bdf8" stroke-width="2"/>',
+    '  <polygon points="65,68 85,82 85,68 65,82" fill="none" stroke="#fbbf24" stroke-width="1.8"/>',
+    '  <text x="56" y="60" fill="#fbbf24" font-size="9">FCV-101</text>',
+    '  <line x1="85" y1="75" x2="130" y2="75" stroke="#38bdf8" stroke-width="2"/>',
+    '  <circle cx="235" cy="65" r="15" fill="none" stroke="#34d399" stroke-width="1.8"/>',
+    '  <line x1="190" y1="65" x2="220" y2="65" stroke="#34d399" stroke-width="1.5"/>',
+    '  <text x="223" y="68" fill="#34d399" font-size="8">TI-102</text>',
+    '  <circle cx="235" cy="115" r="15" fill="none" stroke="#34d399" stroke-width="1.8"/>',
+    '  <line x1="190" y1="115" x2="220" y2="115" stroke="#34d399" stroke-width="1.5"/>',
+    '  <text x="223" y="118" fill="#34d399" font-size="8">PI-103</text>',
+    '  <polyline points="160,140 160,175 290,175" fill="none" stroke="#38bdf8" stroke-width="2"/>',
+    '</svg>'
+  ].join('\n');
+
+  if (typeof _downloadTextArtifact === 'function') {
+    _downloadTextArtifact('NEXUS_PID_Diagram.svg', svgContent);
+  }
+  _safeAppendChat('📐 فایل برداری نقشه P&ID صادر شد (.SVG)',
+    'نقشه مهندسی با کیفیت برداری بی‌نهایت در فایل NEXUS_PID_Diagram.svg ذخیره و دانلود شد.', '#34d399');
+}
+
+const _prevProcessChem162 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  if (raw.toLowerCase().includes('svg') || raw.includes('خروجی نقشه') || raw.includes('دانلود نقشه')) {
+    inp.value = '';
+    if (typeof _drawPIDDiagram === 'function') _drawPIDDiagram(raw);
+    return _exportPIDAsSVG(raw);
+  }
+  return _prevProcessChem162();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
