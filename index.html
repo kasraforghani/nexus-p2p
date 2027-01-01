@@ -9336,6 +9336,43 @@ _processChemQuery = async function() {
   return _prevProcessChem165();
 };
 
+
+// =========================================================================
+// BLOCK 166: Gas Absorption & Stripping Tower Solver (Kremser Equation)
+// =========================================================================
+function _solveGasAbsorptionTower(yIn = 0.08, yOut = 0.004, L_G_ratio = 2.2, mSlope = 1.45) {
+  // فاکتور جذب A = L / (m * G) و معادله کرمسر برای تعیین تعداد طبقات تئوری
+  const A = L_G_ratio / Math.max(0.05, mSlope);
+  const removalPct = ((yIn - yOut) / Math.max(1e-6, yIn)) * 100;
+  let nStages = 1;
+  if (Math.abs(A - 1.0) < 0.01) {
+    nStages = (yIn - yOut) / Math.max(1e-6, yOut);
+  } else if (A > 1.0) {
+    const ratio = (yIn / Math.max(1e-6, yOut)) * (1 - 1 / A) + (1 / A);
+    nStages = Math.log(Math.max(1.01, ratio)) / Math.log(A);
+  } else {
+    nStages = Infinity;
+  }
+
+  const packedHeightM = Number.isFinite(nStages) ? (nStages * 0.65).toFixed(2) : 'ناممکن (A < 1)';
+  const report = !Number.isFinite(nStages)
+    ? `⚠️ فاکتور جذب A = ${A.toFixed(2)} کمتر از ۱ است؛ دبی حلال (L/G) باید افزایش یابد تا جداسازی انجام شود.`
+    : [
+        `• درصد حذف گاز آلاینده: ${removalPct.toFixed(1)}% (ورودی ${(yIn*100).toFixed(1)}% → خروجی ${(yOut*100).toFixed(2)}%)`,
+        `• فاکتور جذب (Absorption Factor A): ${A.toFixed(2)} | تعداد طبقات تئوری (Kremser): ${nStages.toFixed(1)} مرحله`,
+        `• ارتفاع تخمینی بستر پرشده (با HETP = 0.65m): ${packedHeightM} متر`
+      ].join('\n');
+
+  _safeAppendChat('🗼 شبیه‌ساز برج جذب و دفع گازی (Kremser · Block 166)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['جذب', 'دفع', 'کرمسر', 'absorption', 'stripping', 'برج جذب'],
+    fn: (raw, n) => _solveGasAbsorptionTower(n[0] || 0.08, n[1] || 0.004, n[2] || 2.2, n[3] || 1.45)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
