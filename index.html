@@ -9675,6 +9675,39 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 176: Multiple-Effect Evaporator & Steam Economy Solver (Zero-GC)
+// =========================================================================
+function _solveMultipleEffectEvaporator(feedKgH = 10000, xFeedPct = 8, xProdPct = 40, effectsN = 3) {
+  // موازنه جرم جزء جامد: F * xF = P * xP
+  const prodKgH = (feedKgH * xFeedPct) / Math.max(1, xProdPct);
+  const totalVaporKgH = Math.max(0, feedKgH - prodKgH);
+
+  // اقتصاد بخار (Steam Economy) در سیستم چنداثره با لحاظ افت حرارتی
+  const steamEconomy = Math.max(0.85, effectsN * 0.86);
+  const liveSteamReqKgH = totalVaporKgH / steamEconomy;
+
+  // سطح انتقال حرارت تخمینی هر اثر (با فرض U = 1800 W/m2.K و dT کل = 55 K)
+  const qTotalW = (totalVaporKgH / 3600) * 2260000;
+  const areaPerEffectM2 = qTotalW / (1800 * (55 / Math.max(1, effectsN)) * Math.max(1, effectsN));
+
+  const report = [
+    `• خوراک: ${feedKgH.toLocaleString()} kg/h (${xFeedPct}%) → محصول غلیظ‌شده: ${prodKgH.toFixed(0)} kg/h (${xProdPct}%)`,
+    `• کل بخار تبخیرشده: ${totalVaporKgH.toFixed(0)} kg/h | بخار زنده مصرفی (${effectsN} اثر): ${liveSteamReqKgH.toFixed(0)} kg/h`,
+    `• اقتصاد بخار (Steam Economy): ${steamEconomy.toFixed(2)} | سطح انتقال حرارت هر اثر: ${areaPerEffectM2.toFixed(1)} m²`
+  ].join('\n');
+
+  _safeAppendChat('♨️ شبیه‌ساز تبخیرکننده چنداثره صنعتی (Block 176)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['تبخیر', 'تبخیرکننده', 'چند اثره', 'اقتصاد بخار', 'evaporator'],
+    fn: (raw, n) => _solveMultipleEffectEvaporator(n[0] || 10000, n[1] || 8, n[2] || 40, n[3] || 3)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
