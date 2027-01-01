@@ -11908,6 +11908,37 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 259: Sustainable Aviation Fuel (SAF - Alcohol-to-Jet ATJ) (Zero-GC)
+// =========================================================================
+function _solveSustainableAviationFuel(ethanolTonDay = 200, selectivityPct = 82) {
+  // تبدیل استوکیومتری اتانول (MW=46) به هیدروکربن پارافینی (-CH2-, MW=14): بازده تئوری 60.8% وزنی
+  const maxTheoYield = 0.608;
+  const sel = Math.min(92, Math.max(65, selectivityPct)) / 100;
+  const safTonDay = ethanolTonDay * maxTheoYield * sel;
+  const dieselNaphthaTonDay = ethanolTonDay * maxTheoYield * (1 - sel);
+
+  // مصرف هیدروژن اشباع‌سازی (~ 1.4% وزنی سوخت جت تولیدی) و کاهش ۸۰٪ کربن چرخه عمر
+  const h2ReqKgDay = safTonDay * 1000 * 0.014;
+  const ghgReductionPct = 80.5;
+
+  const report = [
+    `• خوراک اتانول زیستی: ${ethanolTonDay} ton/day (گزینش‌پذیری اولیگومریزاسیون: ${selectivityPct}%)`,
+    `• تولید روزانه سوخت هوانوردی پایدار (SAF Jet-A1): ${safTonDay.toFixed(1)} ton/day | برش‌های جانبی (دیزل/نفتا): ${dieselNaphthaTonDay.toFixed(1)} ton/day`,
+    `• هیدروژن اشباع‌سازی مورد نیاز: ${h2ReqKgDay.toFixed(0)} kg/day | کاهش انتشار کربن چرخه عمر: ${ghgReductionPct}% ✓`
+  ].join('\n');
+
+  _safeAppendChat('✈️ شبیه‌ساز سوخت هوانوردی پایدار (SAF · Block 259)', report, '#34d399');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['سوخت جت', 'هوانوردی پایدار', 'اولیگومریزاسیون', 'الکل به جت', 'saf', 'aviation fuel', 'atj'],
+    fn: (raw, n) => _solveSustainableAviationFuel(n[0] || 200, n[1] || 82)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
