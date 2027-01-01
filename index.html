@@ -8859,6 +8859,83 @@ _processChemQuery = async function() {
   return _prevProcessChem155();
 };
 
+
+// =========================================================================
+// BLOCK 156: Integrated Chemical Process Flowsheet & Energy Balance (Zero-GC)
+// =========================================================================
+function _simulateFullProcessFlowsheet(feedFlow = 100, tInC = 25, tReactC = 140) {
+  // گام ۱: بار حرارتی پیش‌گرم‌کن (Cp میانگین ~ 115 J/mol.K)
+  const dT = Math.max(5, tReactC - tInC);
+  const qHeaterKW = (feedFlow * 115 * dT) / 3600; // تبدیل به کیلووات
+
+  // گام ۲: سینتیک راکتور و تبدیل (قانون آرنیوس)
+  const tK = tReactC + 273.15;
+  const kRate = 8.5e4 * Math.exp(-38000 / (8.31446 * tK));
+  const conv = Math.min(0.96, kRate / (kRate + 0.45));
+  const vReactorL = (feedFlow * conv) / Math.max(0.05, kRate * (1 - conv));
+
+  // گام ۳: جداسازی و خالص‌سازی محصول در برج تقطیر
+  const productFlow = feedFlow * conv * 0.98;
+  const energyIntensity = (qHeaterKW / Math.max(1, productFlow)).toFixed(2);
+
+  // ترسیم شماتیک جریان فرآیند (PFD) روی کنواس
+  const box = document.getElementById('studio-3d-box');
+  if (box) box.style.display = 'block';
+  const cvs = document.getElementById('canvas-3d');
+  if (cvs) {
+    const ctx = cvs.getContext('2d');
+    const W = cvs.width, H = cvs.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
+    ctx.font = '10px monospace'; ctx.fillStyle = '#e2e8f0';
+
+    // رسم ۳ بلوک اصلی: پیش‌گرم‌کن -> راکتور -> برج تقطیر
+    const blocks = [
+      { x: 24, y: 55, w: 54, h: 40, label: 'HEATER', val: `${qHeaterKW.toFixed(1)}kW` },
+      { x: 104, y: 45, w: 56, h: 60, label: 'REACTOR', val: `${vReactorL.toFixed(0)}L` },
+      { x: 186, y: 30, w: 54, h: 90, label: 'COLUMN', val: `${(conv*100).toFixed(0)}%` }
+    ];
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      ctx.fillText(b.label, b.x + 6, b.y + 16);
+      ctx.fillStyle = '#4be07a';
+      ctx.fillText(b.val, b.x + 8, b.y + 30);
+      ctx.fillStyle = '#e2e8f0';
+      if (i < blocks.length - 1) {
+        ctx.beginPath();
+        ctx.moveTo(b.x + b.w, 75);
+        ctx.lineTo(blocks[i+1].x, 75);
+        ctx.stroke();
+      }
+    }
+  }
+
+  const report = [
+    `• خوراک ورودی: ${feedFlow} mol/h در دمای ${tInC}°C → دمای واکنش: ${tReactC}°C`,
+    `• ۱. بار حرارتی پیش‌گرم‌کن (Q_heater): ${qHeaterKW.toFixed(2)} kW`,
+    `• ۲. راندمان تبدیل راکتور: ${(conv * 100).toFixed(1)}% (حجم بهینه راکتور: ${vReactorL.toFixed(1)} لیتر)`,
+    `• ۳. دبی محصول خالص خروجی: ${productFlow.toFixed(2)} mol/h (شاخص مصرف انرژی: ${energyIntensity} kWh/mol)`
+  ].join('\n');
+
+  _safeAppendChat('🏭 شبیه‌ساز یکپارچه خط فرآیند (Flowsheet PFD · Block 156)', report, '#4be07a');
+}
+
+const _prevProcessChem156 = _processChemQuery;
+_processChemQuery = async function() {
+  const inp = document.getElementById('chem-inp');
+  const raw = (inp.value || '').trim();
+  if (!raw) return;
+
+  if (raw.includes('خط فرآیند') || raw.includes('flowsheet') || raw.includes('pfd') || raw.includes('شبیه سازی واحد')) {
+    inp.value = '';
+    const _m = raw.match(/[-+]?[0-9]*\.?[0-9]+/g);
+    const n = _m ? _m.map(Number) : [];
+    return _simulateFullProcessFlowsheet(n[0] || 100, n[1] || 25, n[2] || 140);
+  }
+  return _prevProcessChem156();
+};
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
