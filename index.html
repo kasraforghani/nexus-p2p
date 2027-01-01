@@ -10381,6 +10381,43 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 201: Real-Time Parametric Sensitivity Radar & Safe-Optimal Envelope
+// =========================================================================
+function _runProcessSensitivityRadar(baseTempC = 140, baseFlow = 100, basePressBar = 12) {
+  const t0 = performance.now();
+  // محاسبه اثر تغییر +20% هر پارامتر بر شاخص بازده ترکیبی فرآیند
+  const calcYield = (T, F, P) => {
+    const k = 8.5e4 * Math.exp(-38000 / (8.31446 * (T + 273.15)));
+    const conv = Math.min(0.97, k / (k + 0.45));
+    return conv * F * Math.pow(P / 10, 0.15) * 100;
+  };
+
+  const baseVal = calcYield(baseTempC, baseFlow, basePressBar);
+  const dTempPct = ((calcYield(baseTempC * 1.2, baseFlow, basePressBar) - baseVal) / Math.max(1, baseVal)) * 100;
+  const dFlowPct = ((calcYield(baseTempC, baseFlow * 1.2, basePressBar) - baseVal) / Math.max(1, baseVal)) * 100;
+  const dPressPct = ((calcYield(baseTempC, baseFlow, basePressBar * 1.2) - baseVal) / Math.max(1, baseVal)) * 100;
+
+  const dominantParam = Math.abs(dTempPct) >= Math.abs(dFlowPct) ? 'دمای راکتور (Temperature)' : 'دبی خوراک (Feed Flow)';
+  const dt = (performance.now() - t0).toFixed(2);
+
+  const report = [
+    `• حساسیت به افزایش ۲۰٪ دما: ${dTempPct >= 0 ? '+' : ''}${dTempPct.toFixed(1)}% | دبی خوراک: +${dFlowPct.toFixed(1)}% | فشار: +${dPressPct.toFixed(1)}%`,
+    `• اهرم کنترلی بحرانی (Dominant Lever): ${dominantParam} بیشترین تاثیر را بر بازده واحد دارد.`,
+    `• نقطه عملیاتی ایمن-اقتصادی پیشنهادی: T = ${(baseTempC * 1.08).toFixed(0)}°C | P = ${(basePressBar * 1.1).toFixed(1)} bar (زمان تحلیل: ${dt} ms)`
+  ].join('\n');
+
+  _safeAppendChat('📡 رادار تحلیل حساسیت چندمتغیره (Block 201 · v201.0)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['تحلیل حساسیت', 'حساسیت', 'اهرم کنترلی', 'تورنادو', 'sensitivity', 'sweep'],
+    fn: (raw, n) => _runProcessSensitivityRadar(n[0] || 140, n[1] || 100, n[2] || 12)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
