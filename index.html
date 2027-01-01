@@ -10949,6 +10949,37 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 222: Non-Thermal Plasma (DBD) & Plasma Catalysis Solver (Zero-GC)
+// =========================================================================
+function _solvePlasmaCatalysis(powerWatt = 85, gasFlowLMin = 0.5, hasCatalyst = true) {
+  // محاسبه انرژی ویژه ورودی (SEI بر حسب kJ/L و kJ/mol)
+  const flowLSec = Math.max(0.001, gasFlowLMin / 60);
+  const seiKJL = (powerWatt / 1000) / flowLSec;
+  const seiKJMol = seiKJL * 24.04; // در دمای استاندارد 20 C
+
+  // تبدیل CO2 به CO و O2 با هم‌افزایی کاتالیست در پلاسمای DBD (آنتالپی واکنش = 283 kJ/mol)
+  const synergyBoost = hasCatalyst ? 1.38 : 1.0;
+  const convPct = Math.min(68.0, (1 - Math.exp(-0.085 * seiKJL)) * 45 * synergyBoost);
+  const energyEffPct = Math.min(65.0, ((convPct / 100) * 283 / Math.max(1, seiKJMol)) * 100);
+
+  const report = [
+    `• شرایط راکتور پلاسمای DBD: توان = ${powerWatt} W | دبی گاز = ${gasFlowLMin} L/min | وضعیت کاتالیست: ${hasCatalyst ? 'فعال (Plasma-Catalyst Synergy ✓)' : 'بدون کاتالیست'}`,
+    `• انرژی ویژه ورودی (SEI): ${seiKJL.toFixed(2)} kJ/L (${seiKJMol.toFixed(1)} kJ/mol)`,
+    `• درصد تبدیل CO₂ در دمای محیط: ${convPct.toFixed(1)}% | بازده انرژی پلاسما: ${energyEffPct.toFixed(1)}%`
+  ].join('\n');
+
+  _safeAppendChat('⚡ شبیه‌ساز پلاسمای سرد و کاتالیز پلاسمایی (Block 222)', report, '#c084fc');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['پلاسما', 'پلاسمای سرد', 'تخلیه الکتریکی', 'کاتالیز پلاسمایی', 'plasma', 'dbd'],
+    fn: (raw, n) => _solvePlasmaCatalysis(n[0] || 85, n[1] || 0.5, !raw.includes('بدون کاتالیست'))
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
