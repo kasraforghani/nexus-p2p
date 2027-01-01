@@ -10162,6 +10162,35 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 192: Ion Exchange Resin Capacity & Water Softening Solver (Zero-GC)
+// =========================================================================
+function _solveIonExchangeSoftening(resinVolLiters = 400, hardnessPpm = 280, flowM3H = 8.0, capEqL = 1.9) {
+  // تبدیل سختی کل (mg/L CaCO3) به اکی‌والان بر مترمکعب (EW CaCO3 = 50 g/eq)
+  const hardnessEqM3 = hardnessPpm / 50;
+  const totalCapEq = resinVolLiters * capEqL * 0.85; // با ضریب اطمینان عملیاتی ۸۵٪
+  const waterTreatedM3 = totalCapEq / Math.max(0.05, hardnessEqM3);
+  const serviceHours = waterTreatedM3 / Math.max(0.1, flowM3H);
+  // مصرف نمک احیا (حدود 140 گرم NaCl به ازای هر لیتر رزین)
+  const regenSaltKg = (resinVolLiters * 140) / 1000;
+
+  const report = [
+    `• مشخصات ستون: حجم رزین = ${resinVolLiters} لیتر (ظرفیت ${capEqL} eq/L) | سختی آب خام = ${hardnessPpm} ppm CaCO₃`,
+    `• حجم آب نرم تولیدی در هر سیکل: ${waterTreatedM3.toFixed(1)} m³ (مدت کارکرد تا احیا: ${serviceHours.toFixed(1)} ساعت)`,
+    `• میزان نمک صنعتی (NaCl) مورد نیاز برای احیای رزین: ${regenSaltKg.toFixed(1)} kg`
+  ].join('\n');
+
+  _safeAppendChat('💧 شبیه‌ساز تبادل یونی و سختی‌گیری آب صنعتی (Block 192)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['تبادل یونی', 'رزین', 'سختی گیر', 'سختی‌گیر', 'احیای رزین', 'ion exchange', 'softening'],
+    fn: (raw, n) => _solveIonExchangeSoftening(n[0] || 400, n[1] || 280, n[2] || 8.0, n[3] || 1.9)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
