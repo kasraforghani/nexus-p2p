@@ -8166,6 +8166,114 @@ function _cycleJoyfulTheme() {
   }
 })();
 
+
+// =========================================================================
+// BLOCK 146 RESTORE: Live Guardian AR Vision & Scene Reader (Zero-GC)
+// =========================================================================
+let _guardianStream = null;
+let _guardianLoopId = null;
+let _prevFrameGray = new Uint8Array(64 * 64);
+let _lastMotionAlertTime = 0;
+
+async function _toggleGuardianLiveVision() {
+  const box = document.getElementById('guardian-vis-box');
+  const video = document.getElementById('guardian-video');
+  const btn = document.getElementById('b-guardian-vis');
+  if (!box || !video) return;
+
+  if (_guardianStream) {
+    _guardianStream.getTracks().forEach(t => t.stop());
+    _guardianStream = null;
+    if (_guardianLoopId) clearInterval(_guardianLoopId);
+    box.style.display = 'none';
+    if (btn) { btn.textContent = '🛡️ دید زنده محافظ'; btn.style.background = '#064e3b'; }
+    return;
+  }
+
+  try {
+    _guardianStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: 320, height: 240 },
+      audio: false
+    });
+    video.srcObject = _guardianStream;
+    await video.play();
+    box.style.display = 'block';
+    if (btn) { btn.textContent = '🔴 محافظ فعال است'; btn.style.background = '#991b1b'; }
+    if (typeof _speakPersianLesson === 'function') {
+      _speakPersianLesson('سیستم دید زنده محافظ فعال شد. در حال پایش محیط هستم.');
+    }
+
+    const sampCvs = document.createElement('canvas');
+    sampCvs.width = 64; sampCvs.height = 64;
+    const sampCtx = sampCvs.getContext('2d');
+    const hudCvs = document.getElementById('guardian-hud-cvs');
+    const hudCtx = hudCvs ? hudCvs.getContext('2d') : null;
+    let tick = 0;
+
+    _guardianLoopId = setInterval(() => {
+      if (!_guardianStream) return;
+      sampCtx.drawImage(video, 0, 0, 64, 64);
+      const px = sampCtx.getImageData(0, 0, 64, 64).data;
+
+      let diffSum = 0, lumSum = 0;
+      for (let i = 0, p = 0; i < px.length; i += 4, p++) {
+        const g = (px[i] + px[i+1] + px[i+2]) / 3;
+        lumSum += g;
+        if (tick > 0) diffSum += Math.abs(g - _prevFrameGray[p]);
+        _prevFrameGray[p] = g;
+      }
+
+      const avgLum = Math.round(lumSum / 4096);
+      const motionScore = Math.min(100, Math.round((diffSum / 4096) * 2.5));
+
+      if (hudCtx) {
+        const W = hudCvs.width, H = hudCvs.height;
+        hudCtx.clearRect(0, 0, W, H);
+        const cx = W / 2, cy = H / 2;
+        const r = 34 + Math.sin(tick * 0.25) * 3;
+        hudCtx.strokeStyle = motionScore > 28 ? '#ef4444' : '#10b981';
+        hudCtx.lineWidth = 1.5;
+        hudCtx.beginPath(); hudCtx.arc(cx, cy, r, 0, Math.PI * 2); hudCtx.stroke();
+        hudCtx.strokeRect(14, 12, W - 28, H - 46);
+        hudCtx.fillStyle = '#6ee7b7';
+        hudCtx.font = '10px monospace';
+        hudCtx.fillText(`GUARDIAN-HUD | LUM:${avgLum} | MOTION:${motionScore}%`, 20, 24);
+        if (motionScore > 28) {
+          hudCtx.fillStyle = '#fca5a5';
+          hudCtx.fillText('⚠ TARGET MOVEMENT DETECTED', 20, 38);
+        }
+      }
+
+      if (tick > 3 && motionScore > 32 && Date.now() - _lastMotionAlertTime > 10000) {
+        _lastMotionAlertTime = Date.now();
+        if (typeof _speakPersianLesson === 'function') {
+          _speakPersianLesson('هشدار: تحرک در محیط مقابل شناسایی شد.');
+        }
+      }
+      tick++;
+    }, 150);
+  } catch (err) {
+    if (typeof _safeAppendChat === 'function') {
+      _safeAppendChat('⚠️ خطای دوربین محافظ', 'امکان باز کردن دوربین وجود ندارد: ' + err.message, '#ef4444');
+    }
+  }
+}
+
+async function _scanCurrentGuardianFrame() {
+  const video = document.getElementById('guardian-video');
+  if (!video || !_guardianStream) return;
+  const cvs = document.createElement('canvas');
+  cvs.width = 320; cvs.height = 240;
+  cvs.getContext('2d').drawImage(video, 0, 0, 320, 240);
+  cvs.toBlob(async (blob) => {
+    if (!blob) return;
+    const fakeFile = new File([blob], 'guardian_scan.jpg', { type: 'image/jpeg' });
+    if (typeof _omniReadAnyFile === 'function') {
+      await _omniReadAnyFile([fakeFile]);
+    }
+  }, 'image/jpeg', 0.85);
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
