@@ -10879,6 +10879,43 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 220: Fischer-Tropsch GTL Synthesis & ASF Distribution Solver (Zero-GC)
+// =========================================================================
+function _solveFischerTropschGTL(syngasMolH = 1500, alphaChain = 0.88, tempC = 225) {
+  const a = Math.min(0.96, Math.max(0.55, alphaChain));
+  // توزیع وزنی آندرسون-شولتز-فلوری: W_n = n * (1 - a)^2 * a^(n - 1)
+  let wGas = 0, wNaphtha = 0, wDiesel = 0, wWax = 0;
+  for (let n = 1; n <= 60; n++) {
+    const wn = n * Math.pow(1 - a, 2) * Math.pow(a, n - 1);
+    if (n <= 4) wGas += wn;
+    else if (n <= 11) wNaphtha += wn;
+    else if (n <= 20) wDiesel += wn;
+    else wWax += wn;
+  }
+
+  // تبدیل CO به هیدروکربن‌های مایع (~ 14 گرم به ازای هر مول CO واکنش‌داده با تبدیل ۸۲٪)
+  const coMolH = syngasMolH / 3.05;
+  const totalHcKgH = coMolH * 0.82 * 14.027 / 1000;
+  const liquidTonDay = (totalHcKgH * (1 - wGas) * 24) / 1000;
+
+  const report = [
+    `• شرایط راکتور فیشر-تروپش (دما = ${tempC}°C | ضریب رشد زنجیره α = ${a.toFixed(2)}):`,
+    `• توزیع برش‌های ASF: گاز سبک (C₁–C₄) = ${(wGas*100).toFixed(1)}% | نفتا (C₅–C₁₁) = ${(wNaphtha*100).toFixed(1)}% | دیزل پاک (C₁₂–C₂₀) = ${(wDiesel*100).toFixed(1)}% | واکس (C₂₁+) = ${(wWax*100).toFixed(1)}%`,
+    `• ظرفیت تولید سوخت مایع GTL (بدون گوگرد و آروماتیک): ${liquidTonDay.toFixed(2)} تن در روز`
+  ].join('\n');
+
+  _safeAppendChat('⛽ شبیه‌ساز تولید سوخت مصنوعی فیشر-تروپش GTL (Block 220)', report, '#fbbf24');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['فیشر تروپش', 'گاز به مایع', 'سوخت مصنوعی', 'رشد زنجیره', 'gtl', 'fischer', 'tropsch', 'asf'],
+    fn: (raw, n) => _solveFischerTropschGTL(n[0] || 1500, n[1] || 0.88, n[2] || 225)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
