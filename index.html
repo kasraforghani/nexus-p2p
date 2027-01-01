@@ -11308,6 +11308,34 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 236: Pressure Swing Adsorption (PSA) Hydrogen & Gas Purification (Zero-GC)
+// =========================================================================
+function _solvePSAGasPurification(feedNm3H = 4000, h2FeedPct = 76, pAdsBar = 24, pDesorbBar = 1.3, bedsN = 6) {
+  const pRatio = pAdsBar / Math.max(1.05, pDesorbBar);
+  // بازیابی هیدروژن در PSA به نسبت فشار و تعداد مراحل متعادل‌سازی فشار بستگی دارد
+  const recoveryPct = Math.min(91.5, 76.0 + Math.log(pRatio) * 3.8 + (bedsN - 4) * 1.1);
+  const pureH2Nm3H = feedNm3H * (h2FeedPct / 100) * (recoveryPct / 100);
+  const tailGasNm3H = feedNm3H - pureH2Nm3H;
+  const cycleTimeSec = bedsN * 65;
+
+  const report = [
+    `• خوراک گاز سنتز: ${feedNm3H.toLocaleString()} Nm³/h (محتوای H₂: ${h2FeedPct}%) | فشار جذب: ${pAdsBar} bar → احیا: ${pDesorbBar} bar (${bedsN} بستر زئولیت)`,
+    `• خلوص محصول نهایی: 99.999% (5-Nines) | راندمان بازیابی هیدروژن: ${recoveryPct.toFixed(1)}%`,
+    `• دبی هیدروژن فوق‌خالص: ${pureH2Nm3H.toFixed(0)} Nm³/h | گاز احیا (Tail Gas سوخت کوره): ${tailGasNm3H.toFixed(0)} Nm³/h (زمان سیکل: ${cycleTimeSec} s)`
+  ].join('\n');
+
+  _safeAppendChat('🧲 شبیه‌ساز جذب سطحی نوسان فشار (PSA · Block 236)', report, '#38bdf8');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['نوسان فشار', 'خالص سازی هیدروژن', 'خالص‌سازی هیدروژن', 'زئولیت', 'psa', 'pressure swing'],
+    fn: (raw, n) => _solvePSAGasPurification(n[0] || 4000, n[1] || 76, n[2] || 24, n[3] || 1.3, n[4] || 6)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
