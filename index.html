@@ -10191,6 +10191,38 @@ if (Array.isArray(_DIRECT_FAST_ROUTES)) {
   });
 }
 
+
+// =========================================================================
+// BLOCK 193: Slurry Critical Deposition Velocity & Bond Milling (Zero-GC)
+// =========================================================================
+function _solveSlurryAndMilling(pipeDiaM = 0.15, solidSG = 2.65, feedTonH = 12, f80Micron = 4500, p80Micron = 120) {
+  const g = 9.80665;
+  const fL = 1.05; // ضریب تجربی دوراند (Durand Factor)
+  // سرعت بحرانی ته‌نشینی دوغاب در لوله افقی: Vc = FL * sqrt(2 * g * D * (S - 1))
+  const vCritMS = fL * Math.sqrt(2 * g * Math.max(0.02, pipeDiaM) * Math.max(0.1, solidSG - 1));
+
+  // قانون باند برای محاسبه توان خردایش آسیاب گلوله‌ای (شاخص کار باند Wi = 13.5 kWh/ton)
+  const workIndex = 13.5;
+  const termP = 10 / Math.sqrt(Math.max(5, p80Micron));
+  const termF = 10 / Math.sqrt(Math.max(10, f80Micron));
+  const specificEnergyKWhTon = workIndex * Math.max(0.01, termP - termF);
+  const millPowerKW = specificEnergyKWhTon * feedTonH;
+
+  const report = [
+    `• لوله انتقال دوغاب (قطر ${pipeDiaM} m | چگالی نسبی جامد SG = ${solidSG}): سرعت بحرانی ته‌نشینی = ${vCritMS.toFixed(2)} m/s (سرعت ایمن پیشنهادی: ${(vCritMS * 1.25).toFixed(2)} m/s)`,
+    `• خردایش صنعتی (خوراک ${f80Micron} µm → محصول ${p80Micron} µm | دبی ${feedTonH} ton/h): توان مورد نیاز آسیاب = ${millPowerKW.toFixed(1)} kW (${specificEnergyKWhTon.toFixed(2)} kWh/ton)`
+  ].join('\n');
+
+  _safeAppendChat('⚙️ شبیه‌ساز انتقال دوغاب و خردایش صنعتی (Block 193)', report, '#fbbf24');
+}
+
+if (Array.isArray(_DIRECT_FAST_ROUTES)) {
+  _DIRECT_FAST_ROUTES.unshift({
+    keys: ['دوغاب', 'آسیاب', 'خردایش', 'قانون باند', 'سرعت بحرانی', 'slurry', 'ball mill'],
+    fn: (raw, n) => _solveSlurryAndMilling(n[0] || 0.15, n[1] || 2.65, n[2] || 12, n[3] || 4500, n[4] || 120)
+  });
+}
+
 </script>
 
 <div id="chem-dock" style="position:fixed;bottom:8px;left:8px;right:8px;z-index:9990;background:rgba(10,16,22,0.95);border:1px solid #3ee;border-radius:10px;padding:8px;font-family:system-ui,-apple-system,sans-serif;direction:rtl;contain:layout style;">
